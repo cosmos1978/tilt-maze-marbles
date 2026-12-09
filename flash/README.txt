@@ -1,8 +1,9 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 21:17 (ALL text overlays red in every mode;
-BUILT — the board still runs the 20:49 build until it is flashed),
+App image built 2026-12-09 21:34 (GC9A01 colour-order fix — red text
+renders red again; BUILT — the board still runs the 21:17 build, where red
+renders blue, until it is flashed),
 Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
@@ -18,8 +19,50 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT BUILD — 2026-12-09 21:17 (ALL text overlays red in every mode;
-BUILT — not yet flashed)
+CURRENT BUILD — 2026-12-09 21:34 (GC9A01 colour-order fix — red text
+renders red; BUILT — not yet flashed)
+--------------------------------------------------------------------------------
+  The 21:17 all-red build was flashed and EVERY text overlay came up blue:
+  the stock TFT_eSPI GC9A01 rotation table (TFT_Drivers\GC9A01_Rotation.h)
+  hard-codes the MADCTL BGR bit (0x08) for all four rotations, and this
+  panel is physically wired RGB, so the bit swaps red and blue. Diagnosis
+  confirmed by the symptom: with BGR=1 red (0xF800) displays as blue while
+  white (0xFFFF) is symmetric and unaffected — only the red overlays looked
+  wrong ("all text is blue instead of red").
+  Fix (sketch-level; library and User_Setup.h untouched): the new
+  setRotationRGB() helper follows every tft.setRotation() call with a raw
+  MADCTL rewrite (writecommand 0x36 + writedata) carrying the same
+  orientation bits but with BGR cleared: rot0 0x00, rot1 0x60, rot2 0xC0,
+  rot3 0xA0. Covers BOTH call sites — setup() (SCREEN_ROTATION 1, 90 deg
+  CW) and the live serial '1'/'3'/'0' rotation switch. Orientation and
+  mirroring are unchanged; only the BGR bit is dropped.
+  Sketch uses 1,069,120 bytes (81%); globals 92,136 bytes (28%). Built with
+  the documented toolchain; bootloader / partitions / boot_app0 hash-verified
+  UNCHANGED.
+
+  App image — identical copies (NOT yet on the board):
+    flash\app_write_at_0x010000.bin
+      = flash\tilt_marbles_esp32.ino.bin
+      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+    size:   1,069,280 bytes
+    SHA256: E8AD18726F1932709AE069B542267840B5A66638AA755A5B4F7D8A32F3CB6B3D
+
+  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
+    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
+      = flash\tilt_marbles_esp32.ino.merged.bin
+    size:   4,194,304 bytes (0xFF-filled outside the four segments)
+    SHA256: CB10C2BF43B23C4213019F9B5DBB5B2BD1F99F86FA0E14F701C96E540D535BDC
+    USB flashing ONLY — never upload this file over OTA.
+
+  To put it on the board: OTA — shake hard with the screen down (or serial
+  'o'), join the "marbles-ota" access point, browse to http://192.168.4.1 and
+  upload the APP image above (never the merged image). Until then the board
+  keeps running the 21:17 build, preserved as
+  flash\tilt_marbles_esp32.ino_flashed.bin.
+
+
+PREVIOUS BUILD — 2026-12-09 21:17 (ALL text overlays red in every mode;
+FLASHED — red rendered BLUE, root cause fixed by the 21:34 build above)
 --------------------------------------------------------------------------------
   Follow-up to the 20:49 build after the first hardware look at the Rush
   intro. The countdown DIGITS were already red in the 20:49 build, but the
@@ -38,32 +81,24 @@ BUILT — not yet flashed)
     boot-time utility), the sumo player ball and the maze pegs (game pieces,
     not text).
   Sketch uses 1,069,052 bytes (81%); globals 92,136 bytes (28%). Built with
-  the documented toolchain; bootloader / partitions / boot_app0 hash-verified
-  UNCHANGED.
+  the documented toolchain.
+  Hardware outcome: the all-red code was correct, but every overlay rendered
+  BLUE — the stock GC9A01 rotation table hard-codes the MADCTL BGR bit,
+  which swaps red/blue on this RGB-wired panel. Fixed by the 21:34 build
+  above (setRotationRGB()); this image is kept for reference only.
 
-  App image — identical copies (NOT yet on the board):
-    flash\app_write_at_0x010000.bin
-      = flash\tilt_marbles_esp32.ino.bin
-      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+  App image — the copy the board ran, preserved as
+  flash\tilt_marbles_esp32.ino_flashed.bin:
     size:   1,069,216 bytes
     SHA256: 0AA482A4EB96A08FA46686221EED910F80B539EF8A5ECD9E7C2F60F96C8E8D7A
 
-  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
-    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
-      = flash\tilt_marbles_esp32.ino.merged.bin
-    size:   4,194,304 bytes (0xFF-filled outside the four segments)
-    SHA256: 69D690051C8E345EF6B78F6FA374F2E77F34A0EF4D7A132EF8B993649D2C364D
-    USB flashing ONLY — never upload this file over OTA.
-
-  To put it on the board: OTA — shake hard with the screen down (or serial
-  'o'), join the "marbles-ota" access point, browse to http://192.168.4.1 and
-  upload the APP image above (never the merged image). Until then the board
-  keeps running the 20:49 build, preserved as
-  flash\tilt_marbles_esp32.ino_flashed.bin.
+  Flashed to the board by the user after this build was published. User
+  report: "all text is blue instead of red" → root-caused to the driver's
+  hard-coded BGR bit; fix shipped in the 21:34 build.
 
 
 PREVIOUS BUILD — 2026-12-09 20:49 (Rush intro sequence + red result banner;
-FLASHED & VERIFIED — the board runs it until the 21:17 build is flashed)
+FLASHED & VERIFIED — superseded on the board by the 21:17 and 21:34 builds)
 --------------------------------------------------------------------------------
   Rush-mode polish on top of the verified 20:14 retune (course geometry,
   physics and all game logic unchanged):
@@ -83,9 +118,9 @@ FLASHED & VERIFIED — the board runs it until the 21:17 build is flashed)
   the documented toolchain; bootloader / partitions / boot_app0 hash-verified
   UNCHANGED.
 
-  App image — the copy the board runs, preserved as
-  flash\tilt_marbles_esp32.ino_flashed.bin (the flash\ "latest build" copies
-  now hold the 21:17 image instead):
+  App image — the copy the board ran at the time, preserved as
+  flash\tilt_marbles_esp32.ino_flashed.bin (that file now holds the 21:17
+  image; the 20:49 image is rebuildable from git commit 9cc5703):
     size:   1,069,232 bytes
     SHA256: B8BC9F475CD0FA944B15A9E2EC8932F7C63208C48E46BC054F4C86CC706466DE
 
@@ -447,8 +482,26 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
-2026-12-09 21:17  All-red text overlays build
+2026-12-09 21:34  GC9A01 colour-order fix
     (CURRENT firmware; built, pending flash):
+    * The 21:17 all-red build was flashed; every text overlay rendered
+      BLUE. Root cause: the stock TFT_eSPI GC9A01 rotation table
+      (TFT_Drivers\GC9A01_Rotation.h) hard-codes the MADCTL BGR bit (0x08)
+      for all four rotations; the panel is wired RGB, so red <-> blue
+      swapped (white unaffected — symmetric).
+    * Sketch-level fix, library untouched: setRotationRGB() follows every
+      tft.setRotation() with a raw MADCTL rewrite (0x36) carrying the same
+      orientation bits with BGR cleared (rot0 0x00 / rot1 0x60 / rot2 0xC0 /
+      rot3 0xA0). Both call sites covered: setup() and the live '1'/'3'/'0'
+      serial switch. Orientation/mirroring unchanged.
+    * Rebuilt with the documented toolchain. App bin 1,069,280 B
+      (SHA256 E8AD1872...B3D); merged 4 MB image SHA256
+      CB10C2BF...5BDC. Bootloader / partitions / boot_app0 hash-verified
+      UNCHANGED. Sketch 1,069,120 B (81%), globals 92,136 B (28%).
+      flash\..._flashed.bin now mirrors the 21:17 image the board runs.
+
+2026-12-09 21:17  All-red text overlays build
+    (superseded by the 21:34 colour fix — red rendered blue on hardware):
     * User request: ALL text overlays in ALL games red for better contrast
       with the black background. Diagnosis: the 20:49 countdown digits were
       already red; what read as "not red" was the white GET READY /

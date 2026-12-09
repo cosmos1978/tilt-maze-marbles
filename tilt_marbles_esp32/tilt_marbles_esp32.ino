@@ -58,6 +58,13 @@
  *    #define SMOOTH_FONT
  *  ---------------------------------------------------------------------------
  *
+ *  NOTE -- GC9A01 colour order: the stock TFT_eSPI GC9A01 rotation table
+ *  (TFT_Drivers/GC9A01_Rotation.h) hard-codes the MADCTL BGR bit for every
+ *  rotation. This panel is wired RGB, so that bit renders red as blue. The
+ *  sketch therefore never calls tft.setRotation() directly -- it uses
+ *  setRotationRGB(), which rewrites MADCTL with BGR cleared after each
+ *  rotation change. No library patching required.
+ *
  *  Wiring (LOLIN32 Lite, matches User_Setup.h above):
  *    GC9A01 display          ESP32
  *      SDA / MOSI  -->  GPIO23
@@ -284,6 +291,25 @@
 
 TFT_eSPI tft = TFT_eSPI();
 Adafruit_ADXL345_Unified accel = Adafruit_ADXL345_Unified(12345);
+
+/* ---- Display orientation helper (colour-order fix) ------------------------
+ * The stock TFT_eSPI GC9A01 rotation table (TFT_Drivers/GC9A01_Rotation.h)
+ * hard-codes the MADCTL BGR bit (0x08) for all four rotations. This panel is
+ * physically wired RGB, so that bit swaps the red and blue channels: every
+ * red overlay rendered blue. setRotation() cannot simply be avoided (it also
+ * sets the scan direction), so every rotation change is followed by a MADCTL
+ * rewrite carrying the same orientation bits but with BGR cleared. No library
+ * patch needed -- writecommand()/writedata() are public in TFT_eSPI.
+ * Orientation bits (MY=0x80, MX=0x40, MV=0x20, BGR=0x08), BGR stripped:
+ *   0 portrait 0x00 | 1 landscape CW 0x60 | 2 inv portrait 0xC0 | 3 CCW 0xA0
+ */
+static const uint8_t MADCTL_NO_BGR[4] = { 0x00, 0x60, 0xC0, 0xA0 };
+
+void setRotationRGB(uint8_t rot) {
+  tft.setRotation(rot);                     // orientation + scan direction
+  tft.writecommand(0x36);                    // MADCTL
+  tft.writedata(MADCTL_NO_BGR[rot & 3]);     // ... same bits, BGR cleared
+}
 
 // Marble state (float positions/velocities in screen pixels).
 float   bX[MAX_BALLS], bY[MAX_BALLS];
@@ -1576,10 +1602,11 @@ void handleSerial() {
         break;
       case '1': case '3': case '0': {
         // Live rotation switch, no reflash: 1 = 90 deg CW, 3 = 90 deg CCW,
-        // 0 = portrait. MADCTL re-maps the next frame; the 240x240 square
-        // panel needs no geometry changes.
+        // 0 = portrait. setRotationRGB() rewrites MADCTL (orientation bits,
+        // BGR cleared -- see its note above) for the next frame; the 240x240
+        // square panel needs no geometry changes.
         uint8_t rot = (c == '1') ? 1 : ((c == '3') ? 3 : 0);
-        tft.setRotation(rot);
+        setRotationRGB(rot);
         Serial.printf("[cmd] Screen rotation -> %u.\n", rot);
         break;
       }
@@ -1843,7 +1870,10 @@ void setup() {
 
   // ---- Display -------------------------------------------------------------
   tft.begin();
-  tft.setRotation(SCREEN_ROTATION); // 90 deg CW: matches the new case orientation
+  setRotationRGB(SCREEN_ROTATION); // 90 deg CW: matches the new case orientation
+                                   // (setRotationRGB also clears the MADCTL BGR
+                                   //  bit the stock GC9A01 driver hard-codes --
+                                   //  without it red renders blue on this panel)
   tft.fillScreen(BG_COLOR);
   Serial.println("[init] GC9A01 display OK (SPI: SCLK=18 MOSI=23 CS=5 DC=2 RST=4).");
 

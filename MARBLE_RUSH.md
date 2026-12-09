@@ -146,7 +146,9 @@ question: end the round after N falls?).
   is no record) followed by a big 5→1 countdown (~1 s per digit, "GET
   READY"). The ball stays frozen at spawn (`physicsStep()` returns early while
   `rushIntro`) and the clock only starts at GO (`rushIntro` / `rushIntroMs`).
-  **(21:17 build: every overlay in every mode is red — single `OVERLAY_COLOR`.)**
+  **(21:17 build: every overlay in every mode is red — single `OVERLAY_COLOR`;
+  the 21:34 build clears the GC9A01 driver's hard-coded MADCTL BGR bit, so the
+  reds render red instead of blue.)**
 - Final time = elapsed + 3 s × falls.
 - Best time stored in **NVS** via `Preferences.h` (ESP32 core built-in — no new
   library). Namespace `"rush"`, key `"best"`, uint32 milliseconds, 0 = no record.
@@ -163,7 +165,9 @@ question: end the round after N falls?).
    big final time (`0:42.3`), small `BEST 0:39.8` line, `NEW BEST!` flash when
    applicable, `GEMS 3/5`. **Update (20:49 build):** all banner lines are red;
    **Update (21:17 build):** every text overlay in every mode is red (single
-   `OVERLAY_COLOR 0xF800`) — including the other modes' WIN!!!.
+   `OVERLAY_COLOR 0xF800`) — including the other modes' WIN!!!. **Update
+   (21:34 build):** the GC9A01 driver's hard-coded MADCTL BGR bit is cleared
+   (the panel is RGB-wired), so these reds render red instead of blue.
 3. After 2 s → `startRound()` as usual (random mode), same as every other mode.
 4. **Shake during the banner → instant `startRushRound()`** (retry loop without
    re-rolling the mode — a time trial needs a tight retry loop). One `if` in the

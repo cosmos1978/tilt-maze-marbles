@@ -205,25 +205,24 @@ from Source*.
 
 ## Current prebuilt firmware
 
-`flash/` contains the latest build — 2026-12-09 21:17: **every text overlay
-in every mode is now red** (single `OVERLAY_COLOR 0xF800` on the black
-background) for better contrast — the classic/maze/sumo WIN!!! banner, the
-Rush live timer, the Rush intro labels and countdown, and the Rush result
-banner. The 20:49 build (still on the board) added the Rush intro — previous
-best time card, then a 5→1 countdown before the clock starts — and the red
-result banner; its countdown digits were already red, but the labels around
-them were white. Mode split is Classic 30% / Maze 25% / Sumo 25% / Rush 20%;
-serial `h` starts a Rush round and shaking during the Rush result banner
-retries it. Built with the same documented toolchain — **not yet flashed**:
-the board still runs the 20:49 build (flashed via OTA, countdown confirmed
-working) until this image is uploaded. The previous images (20:49 Rush
-intro, 20:14 Rush retune, 19:30 Rush build, 17:06 sumo-tuning build) are
-documented in [flash/README.txt](flash/README.txt).
+`flash/` contains the latest build — 2026-12-09 21:34: **GC9A01
+colour-order fix — red text renders red again**. The 21:17 all-red build was
+flashed, but every overlay came up blue: the stock TFT_eSPI GC9A01 driver
+hard-codes the MADCTL BGR bit in its rotation table and this panel is wired
+RGB, so red and blue were swapped. The sketch now rewrites MADCTL after
+every rotation (`setRotationRGB()`) with BGR cleared — orientation unchanged
+(still 90° CW, live `1`/`3`/`0` keys keep working). Mode split is Classic
+30% / Maze 25% / Sumo 25% / Rush 20%; serial `h` starts a Rush round and
+shaking during the Rush result banner retries it. Built with the same
+documented toolchain — **not yet flashed**: the board still runs the 21:17
+build (red rendered blue) until this image is uploaded. The previous images
+(21:17 all-red overlays, 20:49 Rush intro, 20:14 Rush retune, 19:30 Rush
+build) are documented in [flash/README.txt](flash/README.txt).
 
 | File | Size | SHA256 |
 |------|------|--------|
-| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,069,216 B | `0AA482A4EB96A08FA46686221EED910F80B539EF8A5ECD9E7C2F60F96C8E8D7A` |
-| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `69D690051C8E345EF6B78F6FA374F2E77F34A0EF4D7A132EF8B993649D2C364D` |
+| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,069,280 B | `E8AD18726F1932709AE069B542267840B5A66638AA755A5B4F7D8A32F3CB6B3D` |
+| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `CB10C2BF43B23C4213019F9B5DBB5B2BD1F99F86FA0E14F701C96E540D535BDC` |
 
 Bootloader, partition table and boot_app0 are stable across builds (their
 hashes are listed in [flash/README.txt](flash/README.txt)).
