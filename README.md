@@ -186,13 +186,17 @@ from Source*.
 
 ## Current prebuilt firmware
 
-`flash/` contains the image verified on hardware on 2026-12-09 (USB-flashed,
-read back byte-identical, then OTA-uploaded successfully):
+`flash/` contains the latest build — 2026-12-09 sumo tuning (SUMO_FRICTION
+halved so one solid hit slides an enemy ~2× as far; classic/maze physics
+untouched). Built with the same documented toolchain; hardware verification
+pending. The previous image (12:53 OTA-fix build, USB-flashed and
+OTA-verified end-to-end on hardware) is documented in
+[flash/README.txt](flash/README.txt).
 
 | File | Size | SHA256 |
 |------|------|--------|
-| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,063,600 B | `5CE6E1D00E37D785A2E6430B2FEA997923C939FF4AFA58DF33142B2BBC8FD7A7` |
-| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `91690181CD69D80792EC4DDE7A27498F3F74EEE599B62AEEB05362160D607CF2` |
+| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,063,600 B | `76E7903A6974684FFA8EF835E6A0F5CBE13BF6987D8099D67AC97042F7029BE6` |
+| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `B68EA6808AEA929639F2668F192C16DD81F5278C88A0476DB9D5A4EDF1D262C4` |
 
 Bootloader, partition table and boot_app0 are stable across builds (their
 hashes are listed in [flash/README.txt](flash/README.txt)).

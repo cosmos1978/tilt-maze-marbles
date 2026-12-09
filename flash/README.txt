@@ -1,7 +1,7 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 12:53 (OTA upload fix), Arduino ESP32 core 4.0.0,
+App image built 2026-12-09 17:06 (sumo friction tuning), Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
 -Os, DIO / 80 MHz / 4 MB flash. Bootloader, partition table and boot_app0 are
@@ -15,9 +15,42 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT FIRMWARE — VERIFIED ON HARDWARE (2026-12-09)
-----------------------------------------------------
-  App image — this is exactly what the board is running now:
+CURRENT BUILD — 2026-12-09 17:06 (sumo friction tuning; NOT yet flashed)
+------------------------------------------------------------------------
+  Sumo-only tuning build: SUMO_FRICTION halved (260 -> 130 px/s^2) so a solid
+  shove slides an enemy roughly twice as far — one or two good hits now reach
+  the rim holes instead of needing three or four. Classic/maze physics are
+  untouched. Built with the documented toolchain; bootloader / partitions /
+  boot_app0 hash-verified UNCHANGED. The merged 4 MB image came from the
+  build itself and was region-checked against the previous FULL image
+  (support segments identical, app segment matches, tail 0xFF). The OTA
+  spot-check marker is present (no byte count).
+
+  App image — identical copies:
+    flash\app_write_at_0x010000.bin
+      = flash\tilt_marbles_esp32.ino.bin
+      = flash\tilt_marbles_esp32.ino_flashed.bin
+      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+    size:   1,063,600 bytes
+    SHA256: 76E7903A6974684FFA8EF835E6A0F5CBE13BF6987D8099D67AC97042F7029BE6
+
+  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
+    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
+      = flash\tilt_marbles_esp32.ino.merged.bin
+    size:   4,194,304 bytes (0xFF-filled outside the four segments)
+    SHA256: B68EA6808AEA929639F2668F192C16DD81F5278C88A0476DB9D5A4EDF1D262C4
+    USB flashing ONLY — never upload this file over OTA.
+
+  The board still runs the 12:53 build (next section) until this image is
+  flashed — USB or OTA (app image only, max 1.25 MB). After a successful
+  playtest, log it in the changelog and fold these hashes into the verified
+  section below.
+
+
+PREVIOUS FIRMWARE — VERIFIED ON HARDWARE (2026-12-09 12:53, OTA-fix build)
+--------------------------------------------------------------------------
+  App image — this is exactly what the board was running (until the CURRENT
+  BUILD above is flashed):
     flash\app_write_at_0x010000.bin
       = flash\tilt_marbles_esp32.ino.bin
       = flash\tilt_marbles_esp32.ino_flashed.bin
@@ -284,7 +317,7 @@ REBUILDING FROM SOURCE
       --fqbn esp32:esp32:esp32 --output-dir .tmp\build tilt_marbles_esp32
   Output: .tmp\build\tilt_marbles_esp32.ino.bin (plus .partitions.bin,
     .bootloader.bin, boot_app0.bin, .elf, .map). Refresh the flash\ folder
-    from these using the target names in CURRENT FIRMWARE above.
+    from these using the target names in the sections above.
   Optional merged 4 MB image (if the build dir has no .merged.bin):
     <esptool> --chip esp32 merge_bin -o merged.bin --flash_mode dio `
       --flash_freq 80m --flash_size 4MB 0x1000 <bootloader.bin> `
@@ -293,6 +326,22 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
+2026-12-09 17:06  Sumo friction tuning build (CURRENT BUILD; hardware test
+                  pending):
+    * SUMO_FRICTION 260 -> 130 px/s^2 in the sketch (sumo mode only): a solid
+      shove now travels ~2x as far, so enemies reach the rim holes in 1-2
+      hits instead of 3-4. Classic/maze physics untouched.
+    * Rebuilt with the documented toolchain (arduino-cli, esp32 core 4.0.0).
+      App bin 1,063,600 B (SHA256 76E7903A...29BE6). The build produced the
+      merged 4 MB image (SHA256 B68EA680...2C4); region-checked against the
+      previous FULL image — support segments identical, app segment matches,
+      tail 0xFF. OTA spot-check marker present, broken marker absent.
+    * flash\ app/merged images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
+      refreshed (hash-checked after copy). Bootloader / partitions / boot_app0
+      hash-verified UNCHANGED — left as-is.
+    * Board not connected at build time (COM4/COM5 absent): the 12:53 OTA-fix
+      build is still what the board runs. Flash the new app image (USB or
+      OTA), playtest sumo, then promote it in the sections above.
 2026-12-09 ~14:20  Documentation + artifact refresh (this revision):
     * flash\ app image, .elf, .map, merged and FULL 4 MB images replaced
       with the verified 12:53 build (hash-checked after copy).

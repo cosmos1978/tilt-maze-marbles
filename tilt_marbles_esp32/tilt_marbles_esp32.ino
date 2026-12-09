@@ -166,8 +166,10 @@
 #define SUMO_ENEMY_R_MIN  4       // enemy radius range, px
 #define SUMO_ENEMY_R_MAX  7
 #define SUMO_SPAWN_R      55.0f   // enemies spawn within this radius of center
-#define SUMO_FRICTION     260.0f  // rolling friction on sumo enemies, px/s^2
-                                  // (enemies ignore tilt; this stops a shove)
+#define SUMO_FRICTION     130.0f  // rolling friction on sumo enemies, px/s^2
+                                  // (enemies ignore tilt; this stops a shove.
+                                  //  Was 260 — halved so one solid hit travels
+                                  //  ~2x as far and sinks enemies in 1-2 hits)
 
 /* --- Physics ---------------------------------------------------------------*/
 #define G_PER_G       900.0f      // px/s^2 of lateral gravity at 1 g of tilt
