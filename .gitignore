@@ -17,8 +17,8 @@ flash/*.elf
 flash/*.map
 
 # Stale pre-OTA sketch at the project root — superseded by
-# falling_sand_esp32/falling_sand_esp32.ino (kept locally for reference)
-/falling_sand_esp32.ino
+# tilt_marbles_esp32/tilt_marbles_esp32.ino (kept locally for reference)
+/tilt_marbles_esp32.ino
 
 # OS junk
 Thumbs.db

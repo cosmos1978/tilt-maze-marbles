@@ -19,9 +19,9 @@ CURRENT FIRMWARE — VERIFIED ON HARDWARE (2026-12-09)
 ----------------------------------------------------
   App image — this is exactly what the board is running now:
     flash\app_write_at_0x010000.bin
-      = flash\falling_sand_esp32.ino.bin
-      = flash\falling_sand_esp32.ino_flashed.bin
-      = ..\falling_sand_esp32-latest.bin      (project-root convenience copy)
+      = flash\tilt_marbles_esp32.ino.bin
+      = flash\tilt_marbles_esp32.ino_flashed.bin
+      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
     size:   1,063,600 bytes
     SHA256: 5CE6E1D00E37D785A2E6430B2FEA997923C939FF4AFA58DF33142B2BBC8FD7A7
     Proof:  flashed to 0x10000 over USB with esptool at 115200 baud and read
@@ -31,8 +31,8 @@ CURRENT FIRMWARE — VERIFIED ON HARDWARE (2026-12-09)
             and the user confirmed "OTA works 100%".
 
   Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
-    flash\falling_sand_esp32_FULL_4MB_write_at_0x00000.bin
-      = flash\falling_sand_esp32.ino.merged.bin
+    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
+      = flash\tilt_marbles_esp32.ino.merged.bin
     size:   4,194,304 bytes (0xFF-filled outside the four segments)
     SHA256: 91690181CD69D80792EC4DDE7A27498F3F74EEE599B62AEEB05362160D607CF2
     USB flashing ONLY — never upload this file over OTA (the updater rejects
@@ -91,7 +91,7 @@ Never use GPIO2 for anything else - it is the display's DC line.
 
 OPTION A — SINGLE FILE (simplest)
 ---------------------------------
-  File: falling_sand_esp32_FULL_4MB_write_at_0x00000.bin
+  File: tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
   Address: 0x00000
 
   This is a complete 4 MB image (bootloader + partition table + boot_app0 +
@@ -243,9 +243,9 @@ WHAT HAPPENS:
   - Choose the app image and press Upload. ANY file name works — the board
     only checks that it is an app image that fits the 1.25 MB slot. Easiest
     picks from this folder:  app_write_at_0x010000.bin  (or the identical
-    ..\falling_sand_esp32-latest.bin at the project root).
+    ..\tilt_marbles_esp32-latest.bin at the project root).
     IMPORTANT: upload the app .bin — NEVER the 4 MB
-    falling_sand_esp32_FULL_4MB image and never a bootloader image
+    tilt_marbles_esp32_FULL_4MB image and never a bootloader image
     (the updater rejects them).
   - The upload streams into the INACTIVE OTA slot; on success otadata flips
     and the board reboots into the new firmware. If the upload fails midway,
@@ -273,16 +273,16 @@ NOTES:
 
 REBUILDING FROM SOURCE
 ----------------------
-  Sketch:    ..\falling_sand_esp32\falling_sand_esp32.ino  (the LIVE source).
-             ..\falling_sand_esp32.ino at the project root is an older,
+  Sketch:    ..\tilt_marbles_esp32\tilt_marbles_esp32.ino  (the LIVE source).
+             ..\tilt_marbles_esp32.ino at the project root is an older,
              smaller pre-OTA copy (2026-12-06) — do NOT compile or ship it.
   Toolchain: .tools\arduino-cli.exe with config .arduino\arduino-cli.yaml
              (esp32 core 4.0.0, libraries in .arduino\user, ccache in .tmp).
   Compile (from the project root, PowerShell):
     $env:TEMP = "$PWD\.tmp"; $env:TMP = "$PWD\.tmp"
     .tools\arduino-cli.exe --config-file .arduino\arduino-cli.yaml compile `
-      --fqbn esp32:esp32:esp32 --output-dir .tmp\build falling_sand_esp32
-  Output: .tmp\build\falling_sand_esp32.ino.bin (plus .partitions.bin,
+      --fqbn esp32:esp32:esp32 --output-dir .tmp\build tilt_marbles_esp32
+  Output: .tmp\build\tilt_marbles_esp32.ino.bin (plus .partitions.bin,
     .bootloader.bin, boot_app0.bin, .elf, .map). Refresh the flash\ folder
     from these using the target names in CURRENT FIRMWARE above.
   Optional merged 4 MB image (if the build dir has no .merged.bin):

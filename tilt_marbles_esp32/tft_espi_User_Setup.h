@@ -9,7 +9,7 @@
 
 // ---------------------------------------------------------------------------
 //   User_Setup.h — configured for Wemos LOLIN32 Lite + GC9A01 240x240 round
-//   Generated for the "Tilt-Controlled Falling Sand" sketch.
+//   Generated for the "tilt_marbles_esp32" sketch.
 // ---------------------------------------------------------------------------
 
 #define USER_SETUP_INFO "GC9A01 240x240 round - LOLIN32 Lite"

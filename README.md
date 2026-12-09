@@ -91,7 +91,7 @@ orientation) starts a new round with a random mode:
 Two options, both documented in detail in [flash/README.txt](flash/README.txt):
 
 - **Option A (single file):** write
-  `flash/falling_sand_esp32_FULL_4MB_write_at_0x00000.bin` at address `0x00000`.
+  `flash/tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` at address `0x00000`.
 - **Option B (individual files):** bootloader @ `0x1000`, partition table @
   `0x8000`, boot_app0 @ `0xE000`, app @ `0x10000`.
 
@@ -115,7 +115,7 @@ Power-cycle the board **lying flat, screen up** — that calibrates the
 2. Connect to the open WiFi access point **`marbles-ota`**.
 3. Browse to **http://192.168.4.1** and upload the app image
    (`flash/app_write_at_0x010000.bin`, or the identical
-   `falling_sand_esp32-latest.bin` — any filename works).
+   `tilt_marbles_esp32-latest.bin` — any filename works).
 4. The board reboots into the new firmware.
 
 Notes:
@@ -132,11 +132,11 @@ Notes:
 
 | Path | Contents |
 |------|----------|
-| `falling_sand_esp32/falling_sand_esp32.ino` | Firmware source (the live sketch) |
-| `falling_sand_esp32/tft_espi_User_Setup.h` | Reference copy of the TFT_eSPI panel/pin configuration (see *Building from source*) |
-| `falling_sand_esp32/bootloader.bin` | Copy of the verified bootloader (identical to `flash/bootloader_write_at_0x001000.bin`) |
+| `tilt_marbles_esp32/tilt_marbles_esp32.ino` | Firmware source (the live sketch) |
+| `tilt_marbles_esp32/tft_espi_User_Setup.h` | Reference copy of the TFT_eSPI panel/pin configuration (see *Building from source*) |
+| `tilt_marbles_esp32/bootloader.bin` | Copy of the verified bootloader (identical to `flash/bootloader_write_at_0x001000.bin`) |
 | `flash/` | Prebuilt flash images and the full flashing guide ([README.txt](flash/README.txt)) |
-| `falling_sand_esp32-latest.bin` | Convenience copy of the current app image, handy for OTA uploads |
+| `tilt_marbles_esp32-latest.bin` | Convenience copy of the current app image, handy for OTA uploads |
 | `marbles.scad` | OpenSCAD source of the 3D-printed case |
 | `roundscreen_case.3mf` | Exported mesh of the case |
 
@@ -157,13 +157,13 @@ or rebuild from source (below).
 arduino-cli lib install "TFT_eSPI" "Adafruit ADXL345" "Adafruit BusIO" "Adafruit Unified Sensor"
 ```
 
-- **Panel setup:** copy [`falling_sand_esp32/tft_espi_User_Setup.h`](falling_sand_esp32/tft_espi_User_Setup.h)
+- **Panel setup:** copy [`tilt_marbles_esp32/tft_espi_User_Setup.h`](tilt_marbles_esp32/tft_espi_User_Setup.h)
   over `TFT_eSPI/User_Setup.h` in your libraries folder (GC9A01 driver, 240×240,
   the pins from the wiring table above, 40 MHz SPI, `LOAD_GLCD`).
 - **Compile:**
 
 ```
-arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build falling_sand_esp32
+arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build tilt_marbles_esp32
 ```
 
 The exact command used for the verified build (local config file, TEMP/TMP
@@ -177,8 +177,8 @@ read back byte-identical, then OTA-uploaded successfully):
 
 | File | Size | SHA256 |
 |------|------|--------|
-| `app_write_at_0x010000.bin` (= `falling_sand_esp32.ino.bin` = `falling_sand_esp32-latest.bin`) | 1,063,600 B | `5CE6E1D00E37D785A2E6430B2FEA997923C939FF4AFA58DF33142B2BBC8FD7A7` |
-| `falling_sand_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `91690181CD69D80792EC4DDE7A27498F3F74EEE599B62AEEB05362160D607CF2` |
+| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,063,600 B | `5CE6E1D00E37D785A2E6430B2FEA997923C939FF4AFA58DF33142B2BBC8FD7A7` |
+| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `91690181CD69D80792EC4DDE7A27498F3F74EEE599B62AEEB05362160D607CF2` |
 
 Bootloader, partition table and boot_app0 are stable across builds (their
 hashes are listed in [flash/README.txt](flash/README.txt)).
