@@ -25,7 +25,7 @@ esp_standoff_id     = 2.1;   // Pilot hole for M2.5 self-tapping screw
 // USB-C cutout on the -Y short end wall
 usb_w               = 9.8;
 usb_h               = 4.2;
-usb_offset_from_esp_center = -6.2;
+usb_offset_from_esp_center = -7.2;
 
 // GY-291 ADXL345 breakout board (20 x 16 x 5 mm)
 adxl_pcb_w          = 16.0;
@@ -38,12 +38,12 @@ adxl_hole_spacing_y = 15.0;
 adxl_hole_offset_x  = -5.4;
 adxl_pin_d          = 2.5;
 
-// SS12D10 3-Pin SPDT Slide Switch (12.7 x 6.6 x 6.4 mm body, 5 mm knob)
+// SS12D10 3-Pin SPDT Slide Switch (12.7 x 6.6 x 6.4 mm body)
 sw_body_l           = 12.7;  // Switch body length along Y wall
 sw_body_h           = 6.6;   // Switch body height along Z
-sw_body_depth       = 6.4;   // Switch body depth into case (excluding 6.8mm pins)
-sw_slot_l           = 7.8;   // Exterior slot length for knob + full slide travel
-sw_slot_h           = 3.8;   // Exterior slot height for 3.2mm knob + clearance
+sw_body_depth       = 6.4;   // Switch body depth into case (excluding pins)
+sw_slot_l           = 8.0;   // Exterior slot length (8.0 mm)
+sw_slot_h           = 4.5;   // Exterior slot height (4.5 mm)
 sw_tol              = 0.35;  // Press-fit cradle clearance
 
 // Case body & Flush Snap-fit lid parameters
@@ -69,11 +69,14 @@ case_h        = shell_h + back_plate_h;
 screen_x = -case_w/2 + wall + screen_outer_d/2 + 1.8;
 screen_y = screen_chin_extend / 2;
 
-// Position SS12D10 switch on the +X right side wall near the top (+Y) corner
-sw_y     = case_l/2 - wall - sw_body_l/2 - 3.5;
-sw_z     = floor_z + 1.2 + sw_body_h/2;
+// Position SS12D10 switch bracket & centered slot on the +X right side wall
+sw_y         = case_l/2 - wall - sw_body_l/2 - 3.5;
+sw_cradle_w  = sw_body_depth + 1.2;
+sw_cradle_l  = sw_body_l + sw_tol + 2.4;
+sw_cradle_h  = sw_body_h + sw_tol + 1.4;
+sw_z_center  = floor_z + sw_cradle_h/2; // Exact vertical center of the holding bracket
 
-// Position ADXL345 right next to the switch on the +X side, shifted slightly -Y for clean clearance
+// Position ADXL345 right next to the switch on the +X side
 adxl_x   = case_w/2 - wall - adxl_tray_w/2 - 2.0;
 adxl_y   = -6.5;
 
@@ -86,7 +89,7 @@ esp_center_x = 0;
 esp_center_y = -skirt_l/2 + esp_l/2 + 0.3;
 
 // USB-C cutout Z-height relative to main shell
-usb_z_from_front = shell_h - esp_standoff_h - 1.6 - usb_h/2;
+usb_z_from_front = shell_h - esp_standoff_h - 1.6 - usb_h/2 - 1.5;
 
 module rounded_box(w, l, h, r) {
     hull() {
@@ -137,6 +140,7 @@ module peaked_slot_y(w, h, depth) {
 }
 
 module peaked_slot_x(l, h, depth) {
+    // Centered on [0, 0, 0] in X, Y, and Z for exact symmetry with the holding bracket
     peak_h = 1.0;
     translate([-depth/2, 0, -h/2])
     rotate([90, 0, 90])
@@ -185,11 +189,6 @@ module case_shell() {
     groove_h = 1.5;
     right_snap_y = -6.0;
 
-    cradle_w = sw_body_depth + 1.2;
-    cradle_l = sw_body_l + sw_tol + 2.4;
-    cradle_h = sw_body_h + sw_tol + 1.4;
-
-    // Outer difference ensures the slide switch slot punctures cleanly through BOTH the outer wall and internal cradle
     difference() {
         union() {
             difference() {
@@ -230,11 +229,10 @@ module case_shell() {
                         snap_groove_cutter(snap_tab_w - 2.0, snap_nub_protrude, groove_h);
             }
 
-            // Internal press-fit cradle for the SS12D10 slide switch on the +X right wall
-            translate([case_w/2 - wall - cradle_w/2, sw_y, floor_z + cradle_h/2]) {
+            // Internal press-fit holding bracket for the SS12D10 slide switch on the +X right wall
+            translate([case_w/2 - wall - sw_cradle_w/2, sw_y, sw_z_center]) {
                 difference() {
-                    cube([cradle_w, cradle_l, cradle_h], center = true);
-                    // Inner switch housing pocket (open on the inside -X for the 3 solder pins)
+                    cube([sw_cradle_w, sw_cradle_l, sw_cradle_h], center = true);
                     translate([-0.8, 0, 0])
                         cube([sw_body_depth + 0.4, sw_body_l + sw_tol, sw_body_h + sw_tol], center = true);
                 }
@@ -260,12 +258,12 @@ module case_shell() {
                 }
                 for (sy = [-adxl_hole_spacing_y/2, adxl_hole_spacing_y/2]) {
                     translate([adxl_hole_offset_x, sy, 0])
-cylinder(h = adxl_pcb_h + 1.4, d1 = adxl_pin_d, d2 = adxl_pin_d - 0.5);
-}
-}
-}
-// Complete through-cut for the SS12D10 slide switch knob (cuts all the way from switch pocket out past +X wall)
-translate([case_w/2 - wall/2, sw_y, floor_z + cradle_h/2])
+                        cylinder(h = adxl_pcb_h + 1.4, d1 = adxl_pin_d, d2 = adxl_pin_d - 0.5);
+                }
+            }
+        }
+// 8.0 x 4.5 mm switch cutout centered directly on the holding bracket (sw_y, sw_z_center)
+translate([case_w/2 - wall/2, sw_y, sw_z_center])
 peaked_slot_x(sw_slot_l, sw_slot_h, wall + 4.0);
 }
 }
