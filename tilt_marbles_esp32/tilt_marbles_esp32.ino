@@ -314,11 +314,26 @@ uint8_t sumoHoleCount = 0;
 // from screen center, angle deg) pairs -- 0 deg = +x (right), angles grow
 // toward +y (down on screen, i.e. clockwise as seen). startRushRound()
 // converts them to x/y once per round.
+//
+// Tuning rule: a sink hole is 17 px across but each corridor only leaves the
+// ball ~9-11.5 px of center freedom, so ANY hole centered in a corridor fully
+// blocks it at its angle. Holes therefore stay OFF the clockwise forward
+// route (outer 0->90 deg, middle 90->210, inner 210->330) and off the
+// checkpoint respawns; they only punish overshooting a ring gap or going the
+// wrong way around a corridor. Gems must sit in an arc the ball can reach.
 static const int16_t RUSH_HOLE_TABLE[RUSH_MAX_HOLES][2] = {
-  { 103,  45 }, { 103, 315 }, {  74, 150 }, {  74,  30 }, {  46, 270 }
+  { 103, 140 },  // outer: catches overshoot past ring 1's gap (90 deg)
+  { 103, 315 },  // outer: catches wrong-way from the start (0 deg)
+  {  74, 250 },  // middle: catches overshoot past ring 2's gap (210 deg)
+  {  74,  30 },  // middle: catches wrong-way around ring 1
+  {  46,  30 }   // inner: catches overshoot past ring 3's gap (330 deg)
 };
 static const int16_t RUSH_GEM_TABLE[RUSH_MAX_GEMS][2] = {
-  { 103, 225 }, {  74, 330 }, {  74, 120 }, {  46, 150 }, {  46, 300 }
+  { 103, 340 },  // outer: wrong-way detour before the 315 deg hole
+  {  74, 230 },  // middle: greedy overshoot past ring 2's gap, before the 250 deg hole
+  {  74, 120 },  // middle: free pickup on the forward route
+  {  46, 150 },  // inner: wrong-way detour (inner corridor has a single hole)
+  {  46, 300 }   // inner: free pickup on the forward route
 };
 static const int16_t RUSH_CP_TABLE[3][2] = {
   { 103,   0 },    // cp 0: start, outside ring 1

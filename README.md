@@ -203,20 +203,23 @@ from Source*.
 
 ## Current prebuilt firmware
 
-`flash/` contains the latest build — 2026-12-09 19:30: the **Rush** game mode
-("The Wheel", spec in [MARBLE_RUSH.md](MARBLE_RUSH.md)): a timed solo run
-through three bead-ring gaps into a centre goal, with 3-second sink-hole
-penalties, checkpoints, cosmetic gems and a best time persisted in NVS. Mode
-split is now Classic 30% / Maze 25% / Sumo 25% / Rush 20%; serial `h` starts a
-Rush round and shaking during the Rush result banner retries it. Built with
-the same documented toolchain; hardware verification pending. The previous
-image (17:06 sumo-tuning build) is documented in
-[flash/README.txt](flash/README.txt).
+`flash/` contains the latest build — 2026-12-09 20:14: a retune of the
+**Rush** game mode ("The Wheel", spec in [MARBLE_RUSH.md](MARBLE_RUSH.md)):
+a timed solo run through three bead-ring gaps into a centre goal, with
+3-second sink-hole penalties, checkpoints, cosmetic gems and a best time
+persisted in NVS. The first hardware playtest (19:30 build) found the Rush
+spawn trapped between sink holes; the hole/gem tables were retuned so holes
+only punish overshooting a ring gap or going the wrong way, and every gem
+stays reachable. Mode split is Classic 30% / Maze 25% / Sumo 25% / Rush 20%;
+serial `h` starts a Rush round and shaking during the Rush result banner
+retries it. Built with the same documented toolchain; hardware verification
+pending. The previous images (19:30 Rush build, 17:06 sumo-tuning build) are
+documented in [flash/README.txt](flash/README.txt).
 
 | File | Size | SHA256 |
 |------|------|--------|
-| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,068,384 B | `F006F3C1190D008355B9D3D47EA8A23A3462333A1FFB4E8C5A7A660989C9AA54` |
-| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `7C86E38E10B9F97A954A1B75E274083A9015393981E3400E72615397786A9B15` |
+| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,068,384 B | `99F141C51D7556A63DE5E3474DAD2EE397FD4FA3993993106041A7B3DAFA6BD2` |
+| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `F9A6CFC2061BC0572F52221DB43D943AE79B61C3DD34EB19734D12440332FD58` |
 
 Bootloader, partition table and boot_app0 are stable across builds (their
 hashes are listed in [flash/README.txt](flash/README.txt)).

@@ -70,32 +70,54 @@ at 90°, ring 2 at 210°, ring 3 at 330°, then drop into the center goal.
 | Goal | center hole, r = 10 px | green (`EXIT_FILL`/`EXIT_RIM`) |
 | Start | r = 103 px @ 0° | outer corridor, mid-line |
 
-### Sink-holes (proposed — TUNE on hardware)
+### Sink-holes (retuned 2026-12-09 after first playtest)
 
-5 holes, r = 8.5 px, drawn red like sumo's (`SUMO_HOLE_FILL/RIM`). Placement rules:
-none within 15 px of a gap mouth or a respawn point; at least one on or near each
-corridor's natural racing line so steering matters.
+5 holes, r = 8.5 px, drawn red like sumo's (`SUMO_HOLE_FILL/RIM`). Placement
+rules (learned the hard way): a hole is 17 px across but each corridor only
+leaves the ball ~9–11.5 px of center freedom, so **any hole centered in a
+corridor fully blocks it at its angle**. Holes therefore stay OFF the clockwise
+forward route (outer 0→90°, middle 90→210°, inner 210→330°) and OFF the
+checkpoint respawns; they only punish overshooting a ring gap or going the
+wrong way around a corridor. Also: none within ~15 px of a gap mouth.
 
 | # | Corridor | Position (r @ angle) | Role |
 |---|---|---|---|
-| H1 | outer | 103 @ 45° | on the start→gap-1 line: teaches "don't coast" |
-| H2 | outer | 103 @ 315° | punishes wide lines on the start straight |
-| H3 | middle | 74 @ 150° | on the gap-1→gap-2 line |
-| H4 | middle | 74 @ 30° | bait on the far side of the middle ring |
-| H5 | inner | 46 @ 270° | final gauntlet on the gap-2→gap-3 line |
+| H1 | outer | 103 @ 140° | catches overshoot past gap-1 (90°) |
+| H2 | outer | 103 @ 315° | punishes wrong-way from the start |
+| H3 | middle | 74 @ 250° | catches overshoot past gap-2 (210°) |
+| H4 | middle | 74 @ 30° | punishes wrong-way around ring 1 |
+| H5 | inner | 46 @ 30° | catches overshoot past gap-3 (330°) |
 
-### Gems (optional, proposed — TUNE)
+<details>
+<summary>Original proposed table (superseded — trapped the spawn)</summary>
+
+| # | Corridor | Position (r @ angle) |
+|---|---|---|
+| H1 | outer | 103 @ 45° |
+| H2 | outer | 103 @ 315° |
+| H3 | middle | 74 @ 150° |
+| H4 | middle | 74 @ 30° |
+| H5 | inner | 46 @ 270° |
+
+</details>
+
+### Gems (retuned 2026-12-09 with the hole table)
 
 5 gems, r = 5 px sensor circles (no physics — touch = collect, drawn bright cyan,
-skipped once collected). Rules: none within 12 px of a hole center or a gap mouth.
+skipped once collected). Rules: none within 12 px of a hole center or a gap
+mouth, and — since holes split corridors into arcs — each gem must sit in an
+arc the ball can actually reach.
 
 | # | Position | |
 |---|---|---|
-| G1 | outer, r=103 @ 225° | explore-the-rim reward |
-| G2 | middle, r=74 @ 330° | |
-| G3 | middle, r=74 @ 120° | |
-| G4 | inner, r=46 @ 150° | |
-| G5 | inner, r=46 @ 300° | near the goal approach |
+| G1 | outer, r=103 @ 340° | wrong-way detour before H2 |
+| G2 | middle, r=74 @ 230° | greedy overshoot past gap-2, before H3 |
+| G3 | middle, r=74 @ 120° | free pickup on the forward route |
+| G4 | inner, r=46 @ 150° | wrong-way detour (inner corridor has a single hole) |
+| G5 | inner, r=46 @ 300° | free pickup on the forward route |
+
+The first gem table (G1 103 @ 225°, G2 74 @ 330°) became unreachable once the
+holes moved — G1 sat enclosed between H1/H2 and G2 between H3/H2.
 
 **v1 scoring:** gems are shown on the finish banner ("GEMS 3/5") but do **not**
 change the time. (Open question: −0.5 s per gem instead?)

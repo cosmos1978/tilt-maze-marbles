@@ -1,7 +1,7 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 19:30 (Rush game mode), Arduino ESP32 core 4.0.0,
+App image built 2026-12-09 20:14 (Rush hole/gem retune), Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
 -Os, DIO / 80 MHz / 4 MB flash. Bootloader, partition table and boot_app0 are
@@ -16,17 +16,21 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT BUILD — 2026-12-09 19:30 (Rush game mode; NOT yet flashed)
-------------------------------------------------------------------
-  Rush build: adds the fourth game mode "Rush" ("The Wheel"; spec in
-  ..\MARBLE_RUSH.md) — a timed solo run through three bead-chain rings
-  (radii 88/60/32 px, one 26 px gap each at 90/210/330 deg) into a green
-  goal at the centre. Red sink-holes cost a 3-second penalty and respawn
-  you at the last checkpoint; cyan gems are cosmetic; the best time is
-  persisted in NVS (namespace "rush", key "best"). Mode roll reworked to
-  ~30% classic / ~25% maze / ~25% sumo / ~20% rush. Serial 'h' starts a
-  Rush round; shaking during the Rush result banner retries it. Built with
-  the documented toolchain; bootloader / partitions / boot_app0
+CURRENT BUILD — 2026-12-09 20:14 (Rush hole/gem retune; NOT yet flashed)
+------------------------------------------------------------------------
+  Retune of the Rush course after the first hardware playtest of the 19:30
+  build: the ball spawned TRAPPED — the sink hole at (103 px, 45 deg) plus
+  the one at (103 px, 315 deg) blocked BOTH directions of the outer
+  corridor, and a 17 px hole fully blocks a corridor that only leaves the
+  ball ~9-11.5 px of center freedom. The middle/inner forward routes were
+  blocked the same way (74@150, 46@270). Holes were moved OFF the clockwise
+  forward route (outer 0->90, middle 90->210, inner 210->330) and OFF the
+  checkpoint respawns so they only punish overshooting a ring gap or going
+  the wrong way; two gems that had become unreachable (enclosed between
+  holes) were moved to reachable spots. New hole table: (103,140) (103,315)
+  (74,250) (74,30) (46,30); new gem table: (103,340) (74,230) (74,120)
+  (46,150) (46,300). Everything else is identical to the 19:30 Rush build.
+  Built with the documented toolchain; bootloader / partitions / boot_app0
   hash-verified UNCHANGED. The OTA spot-check marker is present (fixed
   form, no byte count; broken form absent).
 
@@ -36,19 +40,38 @@ CURRENT BUILD — 2026-12-09 19:30 (Rush game mode; NOT yet flashed)
       = flash\tilt_marbles_esp32.ino_flashed.bin
       = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
     size:   1,068,384 bytes
-    SHA256: F006F3C1190D008355B9D3D47EA8A23A3462333A1FFB4E8C5A7A660989C9AA54
+    SHA256: 99F141C51D7556A63DE5E3474DAD2EE397FD4FA3993993106041A7B3DAFA6BD2
 
   Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
     flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
       = flash\tilt_marbles_esp32.ino.merged.bin
     size:   4,194,304 bytes (0xFF-filled outside the four segments)
-    SHA256: 7C86E38E10B9F97A954A1B75E274083A9015393981E3400E72615397786A9B15
+    SHA256: F9A6CFC2061BC0572F52221DB43D943AE79B61C3DD34EB19734D12440332FD58
     USB flashing ONLY — never upload this file over OTA.
 
-  The board still runs the 12:53 build (two sections down) until this image
-  is flashed — USB or OTA (app image only, max 1.25 MB). After a successful
-  playtest, log it in the changelog and fold these hashes into the verified
-  section below.
+  The board currently runs the 19:30 Rush build (section below), which has
+  the spawn-trap bug. Flash this image — USB or OTA (app image only, max
+  1.25 MB). After a successful playtest, log it in the changelog and fold
+  these hashes into the verified section below.
+
+
+SUPERSEDED BUILD — 2026-12-09 19:30 (Rush game mode; flashed, spawn-trap bug)
+-----------------------------------------------------------------------------
+  Rush build: adds the fourth game mode "Rush" ("The Wheel"; spec in
+  ..\MARBLE_RUSH.md) — a timed solo run through three bead-chain rings
+  (radii 88/60/32 px, one 26 px gap each at 90/210/330 deg) into a green
+  goal at the centre. Red sink-holes cost a 3-second penalty and respawn
+  you at the last checkpoint; cyan gems are cosmetic; the best time is
+  persisted in NVS (namespace "rush", key "best"). Mode roll reworked to
+  ~30% classic / ~25% maze / ~25% sumo / ~20% rush. Serial 'h' starts a
+  Rush round; shaking during the Rush result banner retries it.
+  BUG FOUND IN PLAYTEST: the ball spawned trapped between sink holes at
+  (103,45) and (103,315) with no way out; the middle/inner forward routes
+  were blocked the same way. Fixed by the 20:14 retune above.
+  For reference: app bin 1,068,384 B,
+  SHA256 F006F3C1190D008355B9D3D47EA8A23A3462333A1FFB4E8C5A7A660989C9AA54;
+  merged 4 MB image SHA256
+  7C86E38E10B9F97A954A1B75E274083A9015393981E3400E72615397786A9B15.
 
 
 SUPERSEDED BUILD — 2026-12-09 17:06 (sumo friction tuning; never flashed)
@@ -348,7 +371,29 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
-2026-12-09 19:30  Rush game mode build (CURRENT BUILD; hardware test pending):
+2026-12-09 20:14  Rush hole/gem retune build (CURRENT BUILD; hardware test pending):
+    * First hardware playtest of the 19:30 build found the Rush spawn TRAPPED:
+      holes at (103,45) + (103,315) blocked both directions of the outer
+      corridor (a 17 px hole fully blocks a corridor leaving ~9-11.5 px of
+      center freedom); (74,150) and (46,270) blocked the middle/inner forward
+      routes the same way, and gems (103,225) / (74,330) were enclosed
+      between holes (unreachable).
+    * RUSH_HOLE_TABLE retuned to (103,140) (103,315) (74,250) (74,30) (46,30)
+      and RUSH_GEM_TABLE to (103,340) (74,230) (74,120) (46,150) (46,300):
+      holes stay OFF the clockwise forward route and the checkpoint respawns
+      (overshoot/wrong-way punishment only); every gem sits in a reachable
+      corridor arc. Tuning rule documented in the sketch and in
+      ..\MARBLE_RUSH.md (with the superseded tables kept for reference).
+    * Rebuilt with the documented toolchain. App bin 1,068,384 B
+      (SHA256 99F141C5...6BD2); merged 4 MB image SHA256
+      F9A6CFC2...D58. OTA spot-check marker present (fixed form), broken
+      form absent. Bootloader / partitions / boot_app0 hash-verified
+      UNCHANGED - left as-is.
+    * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
+      refreshed (hash-checked after copy).
+    * Board runs the 19:30 build (spawn-trap bug) until this image is flashed —
+      USB or OTA (app image only). Playtest, then promote in the sections above.
+2026-12-09 19:30  Rush game mode build (superseded 20:14; flashed, spawn-trap bug):
     * Fourth game mode "Rush" ("The Wheel") implemented per ..\MARBLE_RUSH.md
       section 7: three bead rings (radii 88/60/32 px, one 26 px gap each at
       90/210/330 deg), centre goal, red sink-holes (3 s penalty + checkpoint
@@ -364,9 +409,8 @@ CHANGELOG
     * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
       refreshed (hash-checked after copy). Bootloader / partitions / boot_app0
       hash-verified UNCHANGED - left as-is.
-    * Board not connected at build time: the 12:53 OTA-fix build is still what
-      the board runs. Flash the new app image (USB or OTA), playtest Rush,
-      then promote it in the sections above.
+    * Flashed to the board the same evening; the playtest found the Rush
+      spawn-trap bug (see 20:14 above).
 2026-12-09 17:06  Sumo friction tuning build (superseded 19:30; never flashed):
     * SUMO_FRICTION 260 -> 130 px/s^2 in the sketch (sumo mode only): a solid
       shove now travels ~2x as far, so enemies reach the rim holes in 1-2
