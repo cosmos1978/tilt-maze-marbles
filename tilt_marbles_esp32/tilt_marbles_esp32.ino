@@ -21,8 +21,9 @@
  *      Sometimes (RUSH_CHANCE_PERCENT) it is a RUSH round -- "The Wheel": one
  *      ball races inward through the gaps of three bead-chain rings toward the
  *      center goal. Red sink-holes cost 3.0 s each (respawn at the last
- *      checkpoint); cyan gems are cosmetic. The result banner shows your time
- *      and the best time persisted in NVS flash.
+ *      checkpoint); cyan gems are cosmetic. Each round opens with the previous
+ *      best time and a 5-second countdown before the clock starts. The red
+ *      result banner shows your time and the best time persisted in NVS flash.
  *    - win the round (sink every marble / solve the maze / sink every enemy /
  *      reach the rush goal)
  *      and "WIN!!!" pops up for 2 s, then the next round starts automatically
@@ -202,6 +203,9 @@
 #define RUSH_CP1_DIST     88.0f     // crossing ring 1 inward arms checkpoint 1
 #define RUSH_CP2_DIST     60.0f     // crossing ring 2 inward arms checkpoint 2
 #define RUSH_GEM_COLOR    0x07FF    // cyan gem fill
+#define RUSH_RESULT_COLOR 0xF800    // red rush result-banner text (win/end popup)
+#define RUSH_INTRO_BEST_MS  1800UL  // round-start best-time card duration, ms
+#define RUSH_INTRO_COUNT_MS 1000UL  // countdown digit duration (5..1), ms
 
 /* --- Physics ---------------------------------------------------------------*/
 #define G_PER_G       900.0f      // px/s^2 of lateral gravity at 1 g of tilt
@@ -345,7 +349,9 @@ float rushGemX[RUSH_MAX_GEMS], rushGemY[RUSH_MAX_GEMS];
 bool  rushMode = false;
 bool  rushFinished = false;         // goal reached this round
 bool  rushNewBest = false;          // result banner flagged a new record
-uint32_t rushStartMs = 0;           // millis() when the round started
+uint32_t rushStartMs = 0;           // millis() when the clock started (after intro)
+bool  rushIntro = false;            // round-start intro running (best card + countdown)
+uint32_t rushIntroMs = 0;           // millis() when the intro began
 uint32_t rushPenaltyMs = 0;         // accumulated fall penalties
 uint32_t rushFinalMs = 0;           // final time captured at the goal
 uint32_t rushBestMs = 0;            // NVS best time, 0 = no record yet
@@ -844,7 +850,13 @@ void startRushRound() {
               &rushGemX[g], &rushGemY[g]);
   }
 
-  rushStartMs = millis();
+  // Round-start intro: previous-best card, then a 5..1 countdown. The clock
+  // starts when the intro ends (checked in loop()); physics stays frozen
+  // until then (see physicsStep()).
+  rushIntro = true;
+  rushIntroMs = millis();
+  rushStartMs = 0;
+  Serial.println("[rush] Round start: best-time card, then 5 s countdown, then GO.");
 }
 
 /* ============================ ROUND DISPATCHER ============================= */
@@ -953,6 +965,10 @@ static void rushSubstepEvents() {
 // instead decelerate under constant rolling friction -- they only move when
 // the player shoves them.
 void physicsStep() {
+  // Rush intro (best-time card + countdown): the ball is frozen at spawn and
+  // the clock is not started. loop() ends the intro and releases both.
+  if (rushMode && rushIntro) return;
+
   // Tilt -> lateral gravity vector (g -> px/s^2). Flat board => no force,
   // marbles coast to a stop via drag (physically correct for a level bowl).
   float mag = sqrtf(filtGX * filtGX + filtGY * filtGY);
@@ -1159,8 +1175,8 @@ static void drawHole(int y0, float hx, float hy, float hr, uint16_t fillC, uint1
   }
 }
 
-// --- Rush HUD glyphs: a minimal 5x7 set (digits, the letters the result lines
-// need, plus space / : / . / ! //). Bit 4 is the LEFTMOST pixel column.
+// --- Rush HUD glyphs: a minimal 5x7 set (digits, the letters the result and
+// intro lines need, plus space / : / . / ! //). Bit 4 is the LEFTMOST column.
 static const uint8_t RG_0[7] = { 0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110 };
 static const uint8_t RG_1[7] = { 0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110 };
 static const uint8_t RG_2[7] = { 0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111 };
@@ -1185,6 +1201,16 @@ static const uint8_t RG_COLON[7] = { 0b00000, 0b00100, 0b00100, 0b00000, 0b00100
 static const uint8_t RG_DOT[7] = { 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00100, 0b00100 };
 static const uint8_t RG_SLASH[7] = { 0b00001, 0b00010, 0b00010, 0b00100, 0b01000, 0b01000, 0b10000 };
 static const uint8_t RG_BANG[7] = { 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00000, 0b00100 };
+// Letters needed by the round-start intro lines (PREVIOUS BEST / NO BEST YET /
+// GET READY); same 5x7 style as the set above.
+static const uint8_t RG_A[7] = { 0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001 };
+static const uint8_t RG_D[7] = { 0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110 };
+static const uint8_t RG_O[7] = { 0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110 };
+static const uint8_t RG_P[7] = { 0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000 };
+static const uint8_t RG_R[7] = { 0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001 };
+static const uint8_t RG_U[7] = { 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110 };
+static const uint8_t RG_V[7] = { 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100 };
+static const uint8_t RG_Y[7] = { 0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100 };
 
 static const uint8_t *const RG_DIGITS[10] = {
   RG_0, RG_1, RG_2, RG_3, RG_4, RG_5, RG_6, RG_7, RG_8, RG_9
@@ -1194,15 +1220,23 @@ static const uint8_t *const RG_DIGITS[10] = {
 static const uint8_t *rushGlyph(char c) {
   if (c >= '0' && c <= '9') return RG_DIGITS[c - '0'];
   switch (c) {
+    case 'A': return RG_A;
     case 'B': return RG_B;
+    case 'D': return RG_D;
     case 'E': return RG_E;
     case 'G': return RG_G;
     case 'I': return RG_I;
     case 'M': return RG_M;
     case 'N': return RG_N;
+    case 'O': return RG_O;
+    case 'P': return RG_P;
+    case 'R': return RG_R;
     case 'S': return RG_S;
     case 'T': return RG_T;
+    case 'U': return RG_U;
+    case 'V': return RG_V;
     case 'W': return RG_W;
+    case 'Y': return RG_Y;
     case ':': return RG_COLON;
     case '.': return RG_DOT;
     case '/': return RG_SLASH;
@@ -1273,23 +1307,23 @@ static void drawGemDiamond(int y0, float gx, float gy, float gr, uint16_t color)
 }
 
 // Rush result banner (replaces WIN!!! when a rush round is celebrated):
-// final time, best time, and either NEW BEST! or the gem tally.
+// red final time, best time, and either NEW BEST! or the gem tally.
 static void drawRushResult(int y0) {
   char tbuf[12], bbuf[12], line[24];
   formatTime(rushFinalMs, tbuf);
-  stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 3)) / 2, 72, 3, WIN_COLOR);
+  stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 3)) / 2, 72, 3, RUSH_RESULT_COLOR);
 
   formatTime(rushBestMs, bbuf);
   snprintf(line, sizeof(line), "BEST %s", bbuf);
-  stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 104, 2, WIN_COLOR);
+  stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 104, 2, RUSH_RESULT_COLOR);
 
   if (rushNewBest) {
-    stampText(y0, "NEW BEST!", (SCREEN_W - textWidth("NEW BEST!", 2)) / 2, 128, 2, WIN_COLOR);
+    stampText(y0, "NEW BEST!", (SCREEN_W - textWidth("NEW BEST!", 2)) / 2, 128, 2, RUSH_RESULT_COLOR);
   } else {
     uint8_t taken = 0;
     for (uint8_t g = 0; g < rushGemCount; g++) if (rushGemTaken[g]) taken++;
     snprintf(line, sizeof(line), "GEMS %u/%u", (unsigned)taken, (unsigned)rushGemCount);
-    stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 128, 2, WIN_COLOR);
+    stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 128, 2, RUSH_RESULT_COLOR);
   }
 }
 
@@ -1370,11 +1404,37 @@ void renderFrame() {
       }
     }
 
-    // 4b) Rush live timer (top center); hidden while the result banner shows.
-    if (rushMode && !winActive) {
+    // 4b) Rush live timer (top center); hidden during the intro and while the
+    //     result banner shows -- the clock has not started yet then.
+    if (rushMode && !winActive && !rushIntro) {
       char tbuf[12];
       formatTime(millis() - rushStartMs + rushPenaltyMs, tbuf);
       stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 2)) / 2, 14, 2, WIN_COLOR);
+    }
+
+    // 4c) Rush round-start intro: first the previous best time (or NO BEST
+    //     YET), then a big 5..1 countdown. loop() ends it and starts the
+    //     clock; the ball stays frozen at spawn until then.
+    if (rushMode && rushIntro && !winActive) {
+      int32_t el = (int32_t)(millis() - rushIntroMs);
+      if (el < (int32_t)RUSH_INTRO_BEST_MS) {
+        if (rushBestMs > 0) {
+          char bbuf[12];
+          formatTime(rushBestMs, bbuf);
+          stampText(y0, "PREVIOUS BEST", (SCREEN_W - textWidth("PREVIOUS BEST", 2)) / 2, 84, 2, WIN_COLOR);
+          stampText(y0, bbuf, (SCREEN_W - textWidth(bbuf, 3)) / 2, 106, 3, RUSH_RESULT_COLOR);
+        } else {
+          stampText(y0, "NO BEST YET", (SCREEN_W - textWidth("NO BEST YET", 3)) / 2, 96, 3, RUSH_RESULT_COLOR);
+        }
+        stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 144, 2, WIN_COLOR);
+      } else {
+        uint8_t digit = 5 - (uint8_t)((el - (int32_t)RUSH_INTRO_BEST_MS) / (int32_t)RUSH_INTRO_COUNT_MS);
+        if (digit > 5) digit = 5;
+        if (digit < 1) digit = 1;
+        char dbuf[2] = { (char)('0' + digit), 0 };
+        stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 72, 2, WIN_COLOR);
+        stampText(y0, dbuf, (SCREEN_W - textWidth(dbuf, 5)) / 2, 104, 5, RUSH_RESULT_COLOR);
+      }
     }
 
     // 5) WIN!!! banner while the round is being celebrated.
@@ -1878,6 +1938,16 @@ void loop() {
   if (otaActive) { runOtaMode(); return; }   // OTA mode: web server only, game frozen
   handleSerial();
   readTilt();
+
+  // Rush intro (best-time card + 5..1 countdown) ends -> release the ball and
+  // start the clock. Physics stays frozen until then (see physicsStep()).
+  if (rushIntro && (int32_t)(millis() - rushIntroMs) >=
+                     (int32_t)(RUSH_INTRO_BEST_MS + 5 * RUSH_INTRO_COUNT_MS)) {
+    rushIntro = false;
+    rushStartMs = millis();
+    Serial.println("[rush] Countdown done -- GO! Clock started.");
+  }
+
   physicsStep();
 
   // Round won -> WIN!!! banner, then a fresh round with a random mode. Classic

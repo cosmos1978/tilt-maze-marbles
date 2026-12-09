@@ -136,7 +136,9 @@ esptool --port COM4 --baud 115200 write_flash --flash-mode dio --flash-freq 80m 
 Power-cycle the board **lying flat, screen up** — that calibrates the
 "screen-down" direction used by the OTA shake gesture. The boot round
 (classic) should appear; tilt to play, shake for a new round — classic, maze,
-sumo or rush. In Rush, shake during the result banner to retry immediately.
+sumo or rush. Rush rounds open with the previous best time and a 5-second
+countdown before the clock starts; shake during the Rush result banner to
+retry immediately.
 
 ### 3. Update wirelessly (OTA)
 
@@ -203,23 +205,27 @@ from Source*.
 
 ## Current prebuilt firmware
 
-`flash/` contains the latest build — 2026-12-09 20:14: a retune of the
-**Rush** game mode ("The Wheel", spec in [MARBLE_RUSH.md](MARBLE_RUSH.md)):
-a timed solo run through three bead-ring gaps into a centre goal, with
-3-second sink-hole penalties, checkpoints, cosmetic gems and a best time
-persisted in NVS. The first hardware playtest (19:30 build) found the Rush
-spawn trapped between sink holes; the hole/gem tables were retuned so holes
-only punish overshooting a ring gap or going the wrong way, and every gem
-stays reachable. Mode split is Classic 30% / Maze 25% / Sumo 25% / Rush 20%;
-serial `h` starts a Rush round and shaking during the Rush result banner
-retries it. Built with the same documented toolchain; flashed via OTA and
-playtested OK on 2026-12-09. The previous images (19:30 Rush build, 17:06
+`flash/` contains the latest build — 2026-12-09 20:49: Rush-mode polish on
+top of the verified 20:14 retune of **Rush** ("The Wheel", spec in
+[MARBLE_RUSH.md](MARBLE_RUSH.md)): a timed solo run through three bead-ring
+gaps into a centre goal, with 3-second sink-hole penalties, checkpoints,
+cosmetic gems and a best time persisted in NVS. Every Rush round now opens
+with an intro sequence — the previous best time is shown first (or "NO BEST
+YET" on the first run), then a big 5→1 countdown — and the clock only starts
+when the countdown ends; the ball stays frozen at spawn during the intro.
+The Rush result banner (final time, best time, NEW BEST! / gem tally) is
+now red; the other modes' WIN!!! banner stays white. Mode split is Classic
+30% / Maze 25% / Sumo 25% / Rush 20%; serial `h` starts a Rush round and
+shaking during the Rush result banner retries it. Built with the same
+documented toolchain — **not yet flashed**: the board still runs the 20:14
+build (flashed via OTA and playtested OK on 2026-12-09) until this image is
+uploaded. The previous images (20:14 Rush retune, 19:30 Rush build, 17:06
 sumo-tuning build) are documented in [flash/README.txt](flash/README.txt).
 
 | File | Size | SHA256 |
 |------|------|--------|
-| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,068,384 B | `99F141C51D7556A63DE5E3474DAD2EE397FD4FA3993993106041A7B3DAFA6BD2` |
-| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `F9A6CFC2061BC0572F52221DB43D943AE79B61C3DD34EB19734D12440332FD58` |
+| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,069,232 B | `B8BC9F475CD0FA944B15A9E2EC8932F7C63208C48E46BC054F4C86CC706466DE` |
+| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `EAC580A4E9EC0AEC927C88BA7879B961A576C59EA4B4F4F9D9BA842F255EC5F9` |
 
 Bootloader, partition table and boot_app0 are stable across builds (their
 hashes are listed in [flash/README.txt](flash/README.txt)).

@@ -1,7 +1,8 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 20:14 (Rush hole/gem retune; verified on hardware),
+App image built 2026-12-09 20:49 (Rush round-start intro + red result banner;
+BUILT — the board still runs the verified 20:14 build until it is flashed),
 Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
@@ -17,7 +18,50 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT BUILD — 2026-12-09 20:14 (Rush hole/gem retune; FLASHED & PLAYTESTED OK)
+CURRENT BUILD — 2026-12-09 20:49 (Rush intro sequence + red result banner;
+BUILT — not yet flashed)
+--------------------------------------------------------------------------------
+  Rush-mode polish on top of the verified 20:14 retune (course geometry,
+  physics and all game logic unchanged):
+  - Every Rush round now opens with an intro sequence: the previous best time
+    is shown first ("PREVIOUS BEST" + the time in red, or "NO BEST YET" on the
+    first run) for ~1.8 s, then a big red 5..1 countdown ("GET READY"), and
+    only when the countdown ends does the clock start. The ball stays frozen
+    at the spawn point during the whole intro (physics is skipped) and the
+    live timer is hidden until GO. Shake-retry during the result banner
+    re-runs the intro automatically.
+  - The Rush result banner (final time, BEST line, NEW BEST! / GEMS line) is
+    now red (RUSH_RESULT_COLOR 0xF800) instead of white. The WIN!!! banner of
+    the other modes stays white, as does the Rush live timer.
+  - The rush HUD font gained the glyphs A D O P R U V Y needed by the intro
+    wording ("PREVIOUS BEST", "NO BEST YET", "GET READY").
+  Sketch uses 1,069,068 bytes (81%); globals 92,136 bytes (28%). Built with
+  the documented toolchain; bootloader / partitions / boot_app0 hash-verified
+  UNCHANGED.
+
+  App image — identical copies (NOT yet on the board):
+    flash\app_write_at_0x010000.bin
+      = flash\tilt_marbles_esp32.ino.bin
+      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+    size:   1,069,232 bytes
+    SHA256: B8BC9F475CD0FA944B15A9E2EC8932F7C63208C48E46BC054F4C86CC706466DE
+
+  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
+    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
+      = flash\tilt_marbles_esp32.ino.merged.bin
+    size:   4,194,304 bytes (0xFF-filled outside the four segments)
+    SHA256: EAC580A4E9EC0AEC927C88BA7879B961A576C59EA4B4F4F9D9BA842F255EC5F9
+    USB flashing ONLY — never upload this file over OTA.
+
+  To put it on the board: OTA — shake hard with the screen down (or serial
+  'o'), join the "marbles-ota" access point, browse to http://192.168.4.1 and
+  upload the APP image above (never the merged image). Until then the board
+  keeps running the 20:14 build, preserved as
+  flash\tilt_marbles_esp32.ino_flashed.bin.
+
+
+PREVIOUS BUILD — 2026-12-09 20:14 (Rush hole/gem retune; FLASHED & PLAYTESTED
+OK — still running on the board until the 20:49 build is flashed)
 --------------------------------------------------------------------------------
   Retune of the Rush course after the first hardware playtest of the 19:30
   build: the ball spawned TRAPPED — the sink hole at (103 px, 45 deg) plus
@@ -35,20 +79,15 @@ CURRENT BUILD — 2026-12-09 20:14 (Rush hole/gem retune; FLASHED & PLAYTESTED O
   hash-verified UNCHANGED. The OTA spot-check marker is present (fixed
   form, no byte count; broken form absent).
 
-  App image — identical copies:
-    flash\app_write_at_0x010000.bin
-      = flash\tilt_marbles_esp32.ino.bin
-      = flash\tilt_marbles_esp32.ino_flashed.bin
-      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+  App image — the copy the board still runs (the flash\ "latest build"
+  copies now hold the 20:49 image instead):
+    flash\tilt_marbles_esp32.ino_flashed.bin
     size:   1,068,384 bytes
     SHA256: 99F141C51D7556A63DE5E3474DAD2EE397FD4FA3993993106041A7B3DAFA6BD2
 
-  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
-    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
-      = flash\tilt_marbles_esp32.ino.merged.bin
-    size:   4,194,304 bytes (0xFF-filled outside the four segments)
-    SHA256: F9A6CFC2061BC0572F52221DB43D943AE79B61C3DD34EB19734D12440332FD58
-    USB flashing ONLY — never upload this file over OTA.
+  Its 4 MB merged image (SHA256 F9A6CFC2...D58) was overwritten by the 20:49
+  build's merged image in flash\; it is rebuildable from the 20:14 source
+  (git commit 61f337c) if ever needed.
 
   Flashed to the board via OTA on 2026-12-09 (~20:25) and playtested OK —
   the retuned course plays as intended: spawn clear, forward route winnable,
@@ -372,7 +411,34 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
-2026-12-09 20:14  Rush hole/gem retune build (CURRENT firmware; flashed & verified):
+2026-12-09 20:49  Rush intro sequence + red result banner build
+    (CURRENT firmware; built, pending flash):
+    * User request: (a) the Rush win/result popup in red, (b) at Rush round
+      start show the previous best time first, then a countdown from 5 before
+      the timer starts, (c) the Rush end popup in red as well.
+    * Round-start intro added: "PREVIOUS BEST" + best time (red) or "NO BEST
+      YET" (red) for 1.8 s (RUSH_INTRO_BEST_MS), then "GET READY" with a big
+      red 5..1 digit (1 s each, RUSH_INTRO_COUNT_MS). loop() ends the intro
+      after 6.8 s, clears rushIntro and stamps rushStartMs = millis() -- the
+      clock starts only at GO. physicsStep() returns early while
+      rushMode && rushIntro so the ball stays frozen at spawn; the live
+      timer is hidden during the intro. Shake-retry re-runs the intro
+      (startRushRound()).
+    * drawRushResult() now stamps all lines with RUSH_RESULT_COLOR (0xF800
+      red) instead of WIN_COLOR; drawWinText() (classic/maze/sumo WIN!!!)
+      stays white, as does the Rush live timer.
+    * rushGlyph font extended with A D O P R U V Y (5x7, same style) so the
+      intro wording renders; switch cases added in alphabetical order.
+    * Rebuilt with the documented toolchain. App bin 1,069,232 B
+      (SHA256 B8BC9F47...66DE); merged 4 MB image SHA256
+      EAC580A4...C5F9. Bootloader / partitions / boot_app0 hash-verified
+      UNCHANGED. Sketch 1,069,068 B (81%), globals 92,136 B (28%).
+    * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
+      refreshed (hash-checked after copy); ..\tilt_marbles_esp32.ino_flashed.bin
+      left as the 20:14 image -- the board still runs it until the new build
+      is flashed (OTA). Promoted in the sections above.
+2026-12-09 20:14  Rush hole/gem retune build (superseded 20:49; flashed &
+    verified; still on the board until the 20:49 build is flashed):
     * First hardware playtest of the 19:30 build found the Rush spawn TRAPPED:
       holes at (103,45) + (103,315) blocked both directions of the outer
       corridor (a 17 px hole fully blocks a corridor leaving ~9-11.5 px of

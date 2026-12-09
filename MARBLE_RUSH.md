@@ -141,6 +141,11 @@ question: end the round after N falls?).
 ### Timer & best time
 
 - Timer starts when the round spawns; displayed as `M:SS.T` (minutes:seconds.tenths).
+  **Update (2026-12-09 20:49 build):** every round now opens with an intro
+  sequence — the previous best time card (~1.8 s, red; "NO BEST YET" when there
+  is no record) followed by a big red 5→1 countdown (~1 s per digit, "GET
+  READY"). The ball stays frozen at spawn (`physicsStep()` returns early while
+  `rushIntro`) and the clock only starts at GO (`rushIntro` / `rushIntroMs`).
 - Final time = elapsed + 3 s × falls.
 - Best time stored in **NVS** via `Preferences.h` (ESP32 core built-in — no new
   library). Namespace `"rush"`, key `"best"`, uint32 milliseconds, 0 = no record.
@@ -155,11 +160,13 @@ question: end the round after N falls?).
 1. Ball center over the goal hole → `rushPhase = FINISHED`, timer stops.
 2. Banner for `WIN_HOLD_MS` (2 s), stamped into the band framebuffer like WIN!!!:
    big final time (`0:42.3`), small `BEST 0:39.8` line, `NEW BEST!` flash when
-   applicable, `GEMS 3/5`.
+   applicable, `GEMS 3/5`. **Update (20:49 build):** all banner lines are red
+   (`RUSH_RESULT_COLOR 0xF800`); the other modes' WIN!!! stays white.
 3. After 2 s → `startRound()` as usual (random mode), same as every other mode.
 4. **Shake during the banner → instant `startRushRound()`** (retry loop without
    re-rolling the mode — a time trial needs a tight retry loop). One `if` in the
-   shake handler (L1054–1077).
+   shake handler (L1054–1077). The round-start intro (best time + countdown)
+   re-runs on every retry.
 5. Serial `'h'` → `startRushRound()` directly, anytime (letter is free; open
    question if you'd rather have something else).
 
