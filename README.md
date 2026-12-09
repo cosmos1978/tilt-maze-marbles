@@ -54,6 +54,7 @@ orientation) starts a new round with a random mode:
 | 1.28" GC9A01 breakout | 240×240 round SPI TFT (jxl V1.1 PCB). Tie the BLK/backlight pin to 3V3 or the panel stays dark |
 | GY-291 ADXL345 | I²C accelerometer at address 0x53 |
 | SS12D10 slide switch | Modelled into the case design |
+| 350 mAh Li-ion cell + switch | Repurposed from a disposable vape; wired per *Power* below |
 | 3D-printed case | `marbles.scad` (OpenSCAD source) + `roundscreen_case.3mf` (mesh) |
 
 ### Wiring (verified on hardware)
@@ -83,6 +84,13 @@ orientation) starts a new round with a random mode:
 | SDO | GND (address 0x53) |
 
 > Never use GPIO2 for anything else — it is the display's DC line.
+
+### Power
+
+A small 350 mAh lithium-ion cell repurposed from a disposable vape powers the
+board. Its positive lead passes through a small switch button wired in series,
+then to one pin of the LOLIN32 Lite's battery connector; the cell's negative
+lead goes to the connector's other pin.
 
 ## Getting started
 
