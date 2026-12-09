@@ -1151,8 +1151,26 @@ static const uint8_t *const WIN_GLYPHS[6] = {
 #define WIN_TX0     ((SCREEN_W - WIN_TEXT_W) / 2)
 #define WIN_TY0     ((SCREEN_H - WIN_TEXT_H) / 2)
 
+// Paint a solid black panel into the current band behind a text block, so the
+// red overlay letters always sit on pure black instead of pegs, marbles, gems
+// or hole rims. (x0, ty) = block top-left, (w, h) = block size; TEXT_PANEL_PAD
+// px are added around it. Clipped to band and screen, exactly like stampText().
+#define TEXT_PANEL_PAD 3
+static void fillTextPanel(int y0, int x0, int ty, int w, int h) {
+  int px0 = x0 - TEXT_PANEL_PAD;          if (px0 < 0) px0 = 0;
+  int px1 = x0 + w + TEXT_PANEL_PAD;      if (px1 > SCREEN_W) px1 = SCREEN_W;
+  int py0 = ty - TEXT_PANEL_PAD;          if (py0 < y0) py0 = y0;
+  int py1 = ty + h + TEXT_PANEL_PAD;      if (py1 > y0 + BAND_H) py1 = y0 + BAND_H;
+  if (px0 >= px1 || py0 >= py1) return;
+  for (int yy = py0; yy < py1; yy++) {
+    uint16_t *p = &fbBand[(yy - y0) * SCREEN_W];
+    for (int xx = px0; xx < px1; xx++) p[xx] = 0x0000;   // pure black
+  }
+}
+
 // Stamp the rows of "WIN!!!" that fall inside band [y0, y0+BAND_H).
 static void drawWinText(int y0) {
+  fillTextPanel(y0, WIN_TX0, WIN_TY0, WIN_TEXT_W, WIN_TEXT_H);
   for (uint8_t ci = 0; ci < 6; ci++) {
     const uint8_t *g = WIN_GLYPHS[ci];
     int cx0 = WIN_TX0 + ci * (5 + 1) * WIN_SCALE;
@@ -1332,24 +1350,31 @@ static void drawGemDiamond(int y0, float gx, float gy, float gr, uint16_t color)
 }
 
 // Rush result banner (replaces WIN!!! when a rush round is celebrated):
-// red final time, best time, and either NEW BEST! or the gem tally.
+// red final time, best time, and either NEW BEST! or the gem tally -- all on
+// a solid black panel so they stay readable over the busy game field.
 static void drawRushResult(int y0) {
-  char tbuf[12], bbuf[12], line[24];
+  char tbuf[12], bbuf[12], line[24], last[24];
   formatTime(rushFinalMs, tbuf);
-  stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 3)) / 2, 72, 3, OVERLAY_COLOR);
-
   formatTime(rushBestMs, bbuf);
-  snprintf(line, sizeof(line), "BEST %s", bbuf);
-  stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 104, 2, OVERLAY_COLOR);
 
+  // Lines: final time (y=72, sc3), BEST (y=104, sc2), NEW BEST!/GEMS (y=128,
+  // sc2). The widest line sets the panel width; the block spans y 72..142.
+  snprintf(line, sizeof(line), "BEST %s", bbuf);
+  int wMax = textWidth(tbuf, 3);
+  if (textWidth(line, 2) > wMax) wMax = textWidth(line, 2);
   if (rushNewBest) {
-    stampText(y0, "NEW BEST!", (SCREEN_W - textWidth("NEW BEST!", 2)) / 2, 128, 2, OVERLAY_COLOR);
+    snprintf(last, sizeof(last), "NEW BEST!");
   } else {
     uint8_t taken = 0;
     for (uint8_t g = 0; g < rushGemCount; g++) if (rushGemTaken[g]) taken++;
-    snprintf(line, sizeof(line), "GEMS %u/%u", (unsigned)taken, (unsigned)rushGemCount);
-    stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 128, 2, OVERLAY_COLOR);
+    snprintf(last, sizeof(last), "GEMS %u/%u", (unsigned)taken, (unsigned)rushGemCount);
   }
+  if (textWidth(last, 2) > wMax) wMax = textWidth(last, 2);
+  fillTextPanel(y0, (SCREEN_W - wMax) / 2, 72, wMax, 70);
+
+  stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 3)) / 2, 72, 3, OVERLAY_COLOR);
+  stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 104, 2, OVERLAY_COLOR);
+  stampText(y0, last, (SCREEN_W - textWidth(last, 2)) / 2, 128, 2, OVERLAY_COLOR);
 }
 
 void renderFrame() {
@@ -1434,7 +1459,9 @@ void renderFrame() {
     if (rushMode && !winActive && !rushIntro) {
       char tbuf[12];
       formatTime(millis() - rushStartMs + rushPenaltyMs, tbuf);
-      stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 2)) / 2, 14, 2, OVERLAY_COLOR);
+      int tw = textWidth(tbuf, 2);
+      fillTextPanel(y0, (SCREEN_W - tw) / 2, 14, tw, 14);   // black card behind the clock
+      stampText(y0, tbuf, (SCREEN_W - tw) / 2, 14, 2, OVERLAY_COLOR);
     }
 
     // 4c) Rush round-start intro: first the previous best time (or NO BEST
@@ -1443,12 +1470,21 @@ void renderFrame() {
     if (rushMode && rushIntro && !winActive) {
       int32_t el = (int32_t)(millis() - rushIntroMs);
       if (el < (int32_t)RUSH_INTRO_BEST_MS) {
+        // Best-time layout: block spans y 84..158 (label, time, GET READY).
         if (rushBestMs > 0) {
           char bbuf[12];
           formatTime(rushBestMs, bbuf);
+          int wMax = textWidth("PREVIOUS BEST", 2);
+          if (textWidth(bbuf, 3) > wMax) wMax = textWidth(bbuf, 3);
+          if (textWidth("GET READY", 2) > wMax) wMax = textWidth("GET READY", 2);
+          fillTextPanel(y0, (SCREEN_W - wMax) / 2, 84, wMax, 74);
           stampText(y0, "PREVIOUS BEST", (SCREEN_W - textWidth("PREVIOUS BEST", 2)) / 2, 84, 2, OVERLAY_COLOR);
           stampText(y0, bbuf, (SCREEN_W - textWidth(bbuf, 3)) / 2, 106, 3, OVERLAY_COLOR);
         } else {
+          // No-best layout: block spans y 96..158.
+          int wMax = textWidth("NO BEST YET", 3);
+          if (textWidth("GET READY", 2) > wMax) wMax = textWidth("GET READY", 2);
+          fillTextPanel(y0, (SCREEN_W - wMax) / 2, 96, wMax, 62);
           stampText(y0, "NO BEST YET", (SCREEN_W - textWidth("NO BEST YET", 3)) / 2, 96, 3, OVERLAY_COLOR);
         }
         stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 144, 2, OVERLAY_COLOR);
@@ -1457,6 +1493,10 @@ void renderFrame() {
         if (digit > 5) digit = 5;
         if (digit < 1) digit = 1;
         char dbuf[2] = { (char)('0' + digit), 0 };
+        // Countdown layout: block spans y 72..139 (GET READY + big digit).
+        int wMax = textWidth("GET READY", 2);
+        if (textWidth(dbuf, 5) > wMax) wMax = textWidth(dbuf, 5);
+        fillTextPanel(y0, (SCREEN_W - wMax) / 2, 72, wMax, 67);
         stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 72, 2, OVERLAY_COLOR);
         stampText(y0, dbuf, (SCREEN_W - textWidth(dbuf, 5)) / 2, 104, 5, OVERLAY_COLOR);
       }

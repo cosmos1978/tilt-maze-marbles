@@ -148,7 +148,9 @@ question: end the round after N falls?).
   `rushIntro`) and the clock only starts at GO (`rushIntro` / `rushIntroMs`).
   **(21:17 build: every overlay in every mode is red — single `OVERLAY_COLOR`;
   the 21:34 build clears the GC9A01 driver's hard-coded MADCTL BGR bit, so the
-  reds render red instead of blue.)**
+  reds render red instead of blue. The 22:03 build stamps a solid black padded
+  panel (`fillTextPanel()`) behind the best-time card, the countdown card and
+  the live timer, so the red text always sits on black.)**
 - Final time = elapsed + 3 s × falls.
 - Best time stored in **NVS** via `Preferences.h` (ESP32 core built-in — no new
   library). Namespace `"rush"`, key `"best"`, uint32 milliseconds, 0 = no record.
@@ -168,6 +170,8 @@ question: end the round after N falls?).
    `OVERLAY_COLOR 0xF800`) — including the other modes' WIN!!!. **Update
    (21:34 build):** the GC9A01 driver's hard-coded MADCTL BGR bit is cleared
    (the panel is RGB-wired), so these reds render red instead of blue.
+   **Update (22:03 build):** the whole banner sits on a solid black padded
+   panel (`fillTextPanel()`), restoring red-on-black contrast.
 3. After 2 s → `startRound()` as usual (random mode), same as every other mode.
 4. **Shake during the banner → instant `startRushRound()`** (retry loop without
    re-rolling the mode — a time trial needs a tight retry loop). One `if` in the

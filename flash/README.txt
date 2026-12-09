@@ -1,9 +1,9 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 21:34 (GC9A01 colour-order fix — red text
-renders red again; BUILT — the board still runs the 21:17 build, where red
-renders blue, until it is flashed),
+App image built 2026-12-09 22:03 (black text panels behind every overlay —
+readability fix on top of the 21:34 colour-order fix; BUILT — the board
+still runs the 21:17 build, where red renders blue, until it is flashed),
 Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
@@ -19,8 +19,55 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT BUILD — 2026-12-09 21:34 (GC9A01 colour-order fix — red text
-renders red; BUILT — not yet flashed)
+CURRENT BUILD — 2026-12-09 22:03 (black text panels behind every overlay —
+readability fix; BUILT — not yet flashed)
+--------------------------------------------------------------------------------
+  User report after the 21:34 colour fix was published: "the text is very
+  hard to read ... the background is contrasting very bad with the letters".
+  The background is pure black, but game elements are drawn BEHIND the red
+  overlay text — white pegs, coloured marbles, gems and hole rims — so the
+  red letters lost their contrast wherever the field was busy. Chosen fix
+  (the user's "show only a black background whenever text is shown"): every
+  overlay text block now gets a solid black padded panel stamped behind it.
+  - New fillTextPanel() helper paints TEXT_PANEL_PAD (3 px) of pure black
+    (0x0000) into the band framebuffer around a text block, clipped to the
+    band and the screen exactly like stampText(); the game stays visible
+    around the panel.
+  - Wired into every overlay site: the classic/maze/sumo WIN!!! banner, the
+    Rush live timer (top card), the Rush intro (PREVIOUS BEST / NO BEST YET
+    card and the GET READY + countdown card) and the Rush result banner
+    (time / BEST / NEW BEST! / GEMS).
+  - Full-screen dimming was rejected: TFT_eSPI has no alpha blending, so a
+    dim pass would need dithering; the panel approach restores red-on-black
+    contrast with one filled rect per text block.
+  Sketch uses 1,069,416 bytes (81%); globals 92,136 bytes (28%). Built with
+  the documented toolchain; bootloader / partitions / boot_app0 hash-verified
+  UNCHANGED.
+
+  App image — identical copies (NOT yet on the board):
+    flash\app_write_at_0x010000.bin
+      = flash\tilt_marbles_esp32.ino.bin
+      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+    size:   1,069,568 bytes
+    SHA256: 80E4A9779DBE93033560571A64878DFCAC583FDA53AD73F722E5475CF25D4D37
+
+  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
+    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
+      = flash\tilt_marbles_esp32.ino.merged.bin
+    size:   4,194,304 bytes (0xFF-filled outside the four segments)
+    SHA256: D143F1FBCCE3F1B78213B46B164B88B8BE0245B3971B61AE345146FCE8522309
+    USB flashing ONLY — never upload this file over OTA.
+
+  To put it on the board: OTA — shake hard with the screen down (or serial
+  'o'), join the "marbles-ota" access point, browse to http://192.168.4.1 and
+  upload the APP image above (never the merged image). This image carries
+  BOTH the 21:34 colour-order fix and this readability fix; until it is
+  flashed the board keeps running the 21:17 build (red renders blue),
+  preserved as flash\tilt_marbles_esp32.ino_flashed.bin.
+
+
+PREVIOUS BUILD — 2026-12-09 21:34 (GC9A01 colour-order fix — red text
+renders red; superseded by the 22:03 readability build; never flashed)
 --------------------------------------------------------------------------------
   The 21:17 all-red build was flashed and EVERY text overlay came up blue:
   the stock TFT_eSPI GC9A01 rotation table (TFT_Drivers\GC9A01_Rotation.h)
@@ -482,8 +529,29 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
+2026-12-09 22:03  Black text panels behind every overlay (readability fix;
+    CURRENT firmware; built, pending flash):
+    * User report: text very hard to read — the pure-black background
+      contrasts badly with the red letters because busy game elements
+      (white pegs, coloured marbles, gems, hole rims) are drawn BEHIND the
+      overlays.
+    * fillTextPanel() helper: solid black (0x0000) padded panel (3 px,
+      TEXT_PANEL_PAD) stamped into the band framebuffer behind each text
+      block, clipped to band + screen like stampText(). Wired into
+      drawWinText, the Rush live timer, the Rush intro (best-time card +
+      countdown card) and the Rush result banner. Full-screen dimming
+      rejected: TFT_eSPI has no alpha blending (would need dithering).
+    * Rebuilt with the documented toolchain. App bin 1,069,568 B
+      (SHA256 80E4A977...5D37); merged 4 MB image SHA256
+      D143F1FB...2309. Bootloader / partitions / boot_app0 hash-verified
+      UNCHANGED. Sketch 1,069,416 B (81%), globals 92,136 B (28%).
+    * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
+      refreshed (hash-checked after copy). flash\tilt_marbles_esp32.ino_flashed.bin
+      left as the 21:17 image (0AA482A4...8D7A) — the board still runs it
+      until this build is OTA-flashed; this image carries both the colour-
+      order fix and the readability fix. Promoted in the sections above.
 2026-12-09 21:34  GC9A01 colour-order fix
-    (CURRENT firmware; built, pending flash):
+    (superseded by the 22:03 readability build; built, pending flash):
     * The 21:17 all-red build was flashed; every text overlay rendered
       BLUE. Root cause: the stock TFT_eSPI GC9A01 rotation table
       (TFT_Drivers\GC9A01_Rotation.h) hard-codes the MADCTL BGR bit (0x08)
