@@ -205,27 +205,25 @@ from Source*.
 
 ## Current prebuilt firmware
 
-`flash/` contains the latest build — 2026-12-09 20:49: Rush-mode polish on
-top of the verified 20:14 retune of **Rush** ("The Wheel", spec in
-[MARBLE_RUSH.md](MARBLE_RUSH.md)): a timed solo run through three bead-ring
-gaps into a centre goal, with 3-second sink-hole penalties, checkpoints,
-cosmetic gems and a best time persisted in NVS. Every Rush round now opens
-with an intro sequence — the previous best time is shown first (or "NO BEST
-YET" on the first run), then a big 5→1 countdown — and the clock only starts
-when the countdown ends; the ball stays frozen at spawn during the intro.
-The Rush result banner (final time, best time, NEW BEST! / gem tally) is
-now red; the other modes' WIN!!! banner stays white. Mode split is Classic
-30% / Maze 25% / Sumo 25% / Rush 20%; serial `h` starts a Rush round and
-shaking during the Rush result banner retries it. Built with the same
-documented toolchain — **not yet flashed**: the board still runs the 20:14
-build (flashed via OTA and playtested OK on 2026-12-09) until this image is
-uploaded. The previous images (20:14 Rush retune, 19:30 Rush build, 17:06
-sumo-tuning build) are documented in [flash/README.txt](flash/README.txt).
+`flash/` contains the latest build — 2026-12-09 21:17: **every text overlay
+in every mode is now red** (single `OVERLAY_COLOR 0xF800` on the black
+background) for better contrast — the classic/maze/sumo WIN!!! banner, the
+Rush live timer, the Rush intro labels and countdown, and the Rush result
+banner. The 20:49 build (still on the board) added the Rush intro — previous
+best time card, then a 5→1 countdown before the clock starts — and the red
+result banner; its countdown digits were already red, but the labels around
+them were white. Mode split is Classic 30% / Maze 25% / Sumo 25% / Rush 20%;
+serial `h` starts a Rush round and shaking during the Rush result banner
+retries it. Built with the same documented toolchain — **not yet flashed**:
+the board still runs the 20:49 build (flashed via OTA, countdown confirmed
+working) until this image is uploaded. The previous images (20:49 Rush
+intro, 20:14 Rush retune, 19:30 Rush build, 17:06 sumo-tuning build) are
+documented in [flash/README.txt](flash/README.txt).
 
 | File | Size | SHA256 |
 |------|------|--------|
-| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,069,232 B | `B8BC9F475CD0FA944B15A9E2EC8932F7C63208C48E46BC054F4C86CC706466DE` |
-| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `EAC580A4E9EC0AEC927C88BA7879B961A576C59EA4B4F4F9D9BA842F255EC5F9` |
+| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,069,216 B | `0AA482A4EB96A08FA46686221EED910F80B539EF8A5ECD9E7C2F60F96C8E8D7A` |
+| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `69D690051C8E345EF6B78F6FA374F2E77F34A0EF4D7A132EF8B993649D2C364D` |
 
 Bootloader, partition table and boot_app0 are stable across builds (their
 hashes are listed in [flash/README.txt](flash/README.txt)).

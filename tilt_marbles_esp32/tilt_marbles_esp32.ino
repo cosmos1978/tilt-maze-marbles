@@ -203,7 +203,7 @@
 #define RUSH_CP1_DIST     88.0f     // crossing ring 1 inward arms checkpoint 1
 #define RUSH_CP2_DIST     60.0f     // crossing ring 2 inward arms checkpoint 2
 #define RUSH_GEM_COLOR    0x07FF    // cyan gem fill
-#define RUSH_RESULT_COLOR 0xF800    // red rush result-banner text (win/end popup)
+#define OVERLAY_COLOR     0xF800    // red -- EVERY text overlay in every mode (banner, HUD, intro)
 #define RUSH_INTRO_BEST_MS  1800UL  // round-start best-time card duration, ms
 #define RUSH_INTRO_COUNT_MS 1000UL  // countdown digit duration (5..1), ms
 
@@ -275,7 +275,6 @@
 #define SUMO_HOLE_RIM  0xF800     // sumo mode: bright red sink-hole rim (danger)
 #define SUMO_PLAYER_COLOR 0xFFFF // sumo mode: white "you" ball (distinct from palettes)
 #define PEG_COLOR     0xFFFF      // white solid pegs
-#define WIN_COLOR     0xFFFF      // white "WIN!!!" banner
 
 #if (BG_COLOR != 0x0000)
 #error "BG_COLOR must be 0x0000: the band renderer clears the buffer with memset()."
@@ -1144,7 +1143,7 @@ static void drawWinText(int y0) {
           uint16_t *p = &fbBand[(sy - y0) * SCREEN_W];
           for (int dx = 0; dx < WIN_SCALE; dx++) {
             int sx = sx0 + dx;
-            if (sx >= 0 && sx < SCREEN_W) p[sx] = WIN_COLOR;
+            if (sx >= 0 && sx < SCREEN_W) p[sx] = OVERLAY_COLOR;
           }
         }
       }
@@ -1311,19 +1310,19 @@ static void drawGemDiamond(int y0, float gx, float gy, float gr, uint16_t color)
 static void drawRushResult(int y0) {
   char tbuf[12], bbuf[12], line[24];
   formatTime(rushFinalMs, tbuf);
-  stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 3)) / 2, 72, 3, RUSH_RESULT_COLOR);
+  stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 3)) / 2, 72, 3, OVERLAY_COLOR);
 
   formatTime(rushBestMs, bbuf);
   snprintf(line, sizeof(line), "BEST %s", bbuf);
-  stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 104, 2, RUSH_RESULT_COLOR);
+  stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 104, 2, OVERLAY_COLOR);
 
   if (rushNewBest) {
-    stampText(y0, "NEW BEST!", (SCREEN_W - textWidth("NEW BEST!", 2)) / 2, 128, 2, RUSH_RESULT_COLOR);
+    stampText(y0, "NEW BEST!", (SCREEN_W - textWidth("NEW BEST!", 2)) / 2, 128, 2, OVERLAY_COLOR);
   } else {
     uint8_t taken = 0;
     for (uint8_t g = 0; g < rushGemCount; g++) if (rushGemTaken[g]) taken++;
     snprintf(line, sizeof(line), "GEMS %u/%u", (unsigned)taken, (unsigned)rushGemCount);
-    stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 128, 2, RUSH_RESULT_COLOR);
+    stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 128, 2, OVERLAY_COLOR);
   }
 }
 
@@ -1409,7 +1408,7 @@ void renderFrame() {
     if (rushMode && !winActive && !rushIntro) {
       char tbuf[12];
       formatTime(millis() - rushStartMs + rushPenaltyMs, tbuf);
-      stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 2)) / 2, 14, 2, WIN_COLOR);
+      stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 2)) / 2, 14, 2, OVERLAY_COLOR);
     }
 
     // 4c) Rush round-start intro: first the previous best time (or NO BEST
@@ -1421,19 +1420,19 @@ void renderFrame() {
         if (rushBestMs > 0) {
           char bbuf[12];
           formatTime(rushBestMs, bbuf);
-          stampText(y0, "PREVIOUS BEST", (SCREEN_W - textWidth("PREVIOUS BEST", 2)) / 2, 84, 2, WIN_COLOR);
-          stampText(y0, bbuf, (SCREEN_W - textWidth(bbuf, 3)) / 2, 106, 3, RUSH_RESULT_COLOR);
+          stampText(y0, "PREVIOUS BEST", (SCREEN_W - textWidth("PREVIOUS BEST", 2)) / 2, 84, 2, OVERLAY_COLOR);
+          stampText(y0, bbuf, (SCREEN_W - textWidth(bbuf, 3)) / 2, 106, 3, OVERLAY_COLOR);
         } else {
-          stampText(y0, "NO BEST YET", (SCREEN_W - textWidth("NO BEST YET", 3)) / 2, 96, 3, RUSH_RESULT_COLOR);
+          stampText(y0, "NO BEST YET", (SCREEN_W - textWidth("NO BEST YET", 3)) / 2, 96, 3, OVERLAY_COLOR);
         }
-        stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 144, 2, WIN_COLOR);
+        stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 144, 2, OVERLAY_COLOR);
       } else {
         uint8_t digit = 5 - (uint8_t)((el - (int32_t)RUSH_INTRO_BEST_MS) / (int32_t)RUSH_INTRO_COUNT_MS);
         if (digit > 5) digit = 5;
         if (digit < 1) digit = 1;
         char dbuf[2] = { (char)('0' + digit), 0 };
-        stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 72, 2, WIN_COLOR);
-        stampText(y0, dbuf, (SCREEN_W - textWidth(dbuf, 5)) / 2, 104, 5, RUSH_RESULT_COLOR);
+        stampText(y0, "GET READY", (SCREEN_W - textWidth("GET READY", 2)) / 2, 72, 2, OVERLAY_COLOR);
+        stampText(y0, dbuf, (SCREEN_W - textWidth(dbuf, 5)) / 2, 104, 5, OVERLAY_COLOR);
       }
     }
 

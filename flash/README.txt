@@ -1,8 +1,8 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 20:49 (Rush round-start intro + red result banner;
-BUILT — the board still runs the verified 20:14 build until it is flashed),
+App image built 2026-12-09 21:17 (ALL text overlays red in every mode;
+BUILT — the board still runs the 20:49 build until it is flashed),
 Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
@@ -18,8 +18,52 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT BUILD — 2026-12-09 20:49 (Rush intro sequence + red result banner;
+CURRENT BUILD — 2026-12-09 21:17 (ALL text overlays red in every mode;
 BUILT — not yet flashed)
+--------------------------------------------------------------------------------
+  Follow-up to the 20:49 build after the first hardware look at the Rush
+  intro. The countdown DIGITS were already red in the 20:49 build, but the
+  text around them was not: the "GET READY" and "PREVIOUS BEST" labels were
+  white, as were the classic/maze/sumo WIN!!! banner and the Rush live
+  timer. User request: make ALL text overlays in ALL games red for better
+  contrast against the black background.
+  - WIN_COLOR (0xFFFF) and RUSH_RESULT_COLOR (0xF800) are consolidated into
+    a single OVERLAY_COLOR (0xF800 red); WIN_COLOR is gone.
+  - Every text site now stamps OVERLAY_COLOR: the WIN!!! banner of
+    classic/maze/sumo (drawWinText), the Rush live timer, the intro labels
+    ("PREVIOUS BEST", "NO BEST YET", both "GET READY" lines), the best time
+    and the big countdown digit, and the whole result banner (time / BEST /
+    NEW BEST! / GEMS).
+  - Deliberately NOT text overlays, left white: the OTA status screen (a
+    boot-time utility), the sumo player ball and the maze pegs (game pieces,
+    not text).
+  Sketch uses 1,069,052 bytes (81%); globals 92,136 bytes (28%). Built with
+  the documented toolchain; bootloader / partitions / boot_app0 hash-verified
+  UNCHANGED.
+
+  App image — identical copies (NOT yet on the board):
+    flash\app_write_at_0x010000.bin
+      = flash\tilt_marbles_esp32.ino.bin
+      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+    size:   1,069,216 bytes
+    SHA256: 0AA482A4EB96A08FA46686221EED910F80B539EF8A5ECD9E7C2F60F96C8E8D7A
+
+  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
+    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
+      = flash\tilt_marbles_esp32.ino.merged.bin
+    size:   4,194,304 bytes (0xFF-filled outside the four segments)
+    SHA256: 69D690051C8E345EF6B78F6FA374F2E77F34A0EF4D7A132EF8B993649D2C364D
+    USB flashing ONLY — never upload this file over OTA.
+
+  To put it on the board: OTA — shake hard with the screen down (or serial
+  'o'), join the "marbles-ota" access point, browse to http://192.168.4.1 and
+  upload the APP image above (never the merged image). Until then the board
+  keeps running the 20:49 build, preserved as
+  flash\tilt_marbles_esp32.ino_flashed.bin.
+
+
+PREVIOUS BUILD — 2026-12-09 20:49 (Rush intro sequence + red result banner;
+FLASHED & VERIFIED — the board runs it until the 21:17 build is flashed)
 --------------------------------------------------------------------------------
   Rush-mode polish on top of the verified 20:14 retune (course geometry,
   physics and all game logic unchanged):
@@ -31,37 +75,33 @@ BUILT — not yet flashed)
     live timer is hidden until GO. Shake-retry during the result banner
     re-runs the intro automatically.
   - The Rush result banner (final time, BEST line, NEW BEST! / GEMS line) is
-    now red (RUSH_RESULT_COLOR 0xF800) instead of white. The WIN!!! banner of
-    the other modes stays white, as does the Rush live timer.
+    now red (RUSH_RESULT_COLOR 0xF800) instead of white. (The 21:17 build
+    extends red to every overlay in every mode.)
   - The rush HUD font gained the glyphs A D O P R U V Y needed by the intro
     wording ("PREVIOUS BEST", "NO BEST YET", "GET READY").
   Sketch uses 1,069,068 bytes (81%); globals 92,136 bytes (28%). Built with
   the documented toolchain; bootloader / partitions / boot_app0 hash-verified
   UNCHANGED.
 
-  App image — identical copies (NOT yet on the board):
-    flash\app_write_at_0x010000.bin
-      = flash\tilt_marbles_esp32.ino.bin
-      = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
+  App image — the copy the board runs, preserved as
+  flash\tilt_marbles_esp32.ino_flashed.bin (the flash\ "latest build" copies
+  now hold the 21:17 image instead):
     size:   1,069,232 bytes
     SHA256: B8BC9F475CD0FA944B15A9E2EC8932F7C63208C48E46BC054F4C86CC706466DE
 
-  Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
-    flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
-      = flash\tilt_marbles_esp32.ino.merged.bin
-    size:   4,194,304 bytes (0xFF-filled outside the four segments)
-    SHA256: EAC580A4E9EC0AEC927C88BA7879B961A576C59EA4B4F4F9D9BA842F255EC5F9
-    USB flashing ONLY — never upload this file over OTA.
+  Its 4 MB merged image (SHA256 EAC580A4...C5F9) was overwritten by the 21:17
+  build's merged image in flash\; it is rebuildable from the 20:49 source
+  (git commit 9cc5703) if ever needed.
 
-  To put it on the board: OTA — shake hard with the screen down (or serial
-  'o'), join the "marbles-ota" access point, browse to http://192.168.4.1 and
-  upload the APP image above (never the merged image). Until then the board
-  keeps running the 20:14 build, preserved as
-  flash\tilt_marbles_esp32.ino_flashed.bin.
+  Flashed to the board via OTA on 2026-12-09 (~21:05) and confirmed working —
+  the Rush intro countdown runs on hardware. User follow-up: the intro read
+  as "not red" because the labels around the digits (GET READY, PREVIOUS
+  BEST) and the other modes' banners were white — fixed by the 21:17
+  all-red build above.
 
 
-PREVIOUS BUILD — 2026-12-09 20:14 (Rush hole/gem retune; FLASHED & PLAYTESTED
-OK — still running on the board until the 20:49 build is flashed)
+SUPERSEDED BUILD — 2026-12-09 20:14 (Rush hole/gem retune; FLASHED &
+PLAYTESTED OK; replaced on the board by the 20:49 build)
 --------------------------------------------------------------------------------
   Retune of the Rush course after the first hardware playtest of the 19:30
   build: the ball spawned TRAPPED — the sink hole at (103 px, 45 deg) plus
@@ -79,20 +119,16 @@ OK — still running on the board until the 20:49 build is flashed)
   hash-verified UNCHANGED. The OTA spot-check marker is present (fixed
   form, no byte count; broken form absent).
 
-  App image — the copy the board still runs (the flash\ "latest build"
-  copies now hold the 20:49 image instead):
-    flash\tilt_marbles_esp32.ino_flashed.bin
-    size:   1,068,384 bytes
-    SHA256: 99F141C51D7556A63DE5E3474DAD2EE397FD4FA3993993106041A7B3DAFA6BD2
-
-  Its 4 MB merged image (SHA256 F9A6CFC2...D58) was overwritten by the 20:49
-  build's merged image in flash\; it is rebuildable from the 20:14 source
-  (git commit 61f337c) if ever needed.
+  App image (1,068,384 bytes, SHA256
+  99F141C51D7556A63DE5E3474DAD2EE397FD4FA3993993106041A7B3DAFA6BD2) and its
+  4 MB merged image (SHA256 F9A6CFC2...D58) are NO LONGER on disk — flash\
+  was refreshed with the 20:49 and 21:17 builds. Rebuildable from the 20:14
+  source (git commit 61f337c) if ever needed.
 
   Flashed to the board via OTA on 2026-12-09 (~20:25) and playtested OK —
   the retuned course plays as intended: spawn clear, forward route winnable,
-  holes only punish overshoot/wrong-way, gems reachable. Board runs this
-  build as of 2026-12-09 20:27.
+  holes only punish overshoot/wrong-way, gems reachable. The board ran this
+  build from 20:27 until the 20:49 build was OTA-flashed (~21:05).
 
 
 SUPERSEDED BUILD — 2026-12-09 19:30 (Rush game mode; flashed, spawn-trap bug)
@@ -411,8 +447,31 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
-2026-12-09 20:49  Rush intro sequence + red result banner build
+2026-12-09 21:17  All-red text overlays build
     (CURRENT firmware; built, pending flash):
+    * User request: ALL text overlays in ALL games red for better contrast
+      with the black background. Diagnosis: the 20:49 countdown digits were
+      already red; what read as "not red" was the white GET READY /
+      PREVIOUS BEST labels around them, plus the white classic/maze/sumo
+      WIN!!! banner and the Rush live timer.
+    * WIN_COLOR (0xFFFF) and RUSH_RESULT_COLOR (0xF800) consolidated into a
+      single OVERLAY_COLOR (0xF800 red); WIN_COLOR deleted. All 12 stampText
+      call sites + drawWinText now use OVERLAY_COLOR (grep-verified: zero
+      remaining WIN_COLOR / RUSH_RESULT_COLOR matches).
+    * Untouched (not text overlays): OTA status screen, SUMO_PLAYER_COLOR,
+      PEG_COLOR.
+    * Rebuilt with the documented toolchain. App bin 1,069,216 B
+      (SHA256 0AA482A4...8D7A); merged 4 MB image SHA256
+      69D69005...364D. Bootloader / partitions / boot_app0 hash-verified
+      UNCHANGED. Sketch 1,069,052 B (81%), globals 92,136 B (28%).
+    * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
+      refreshed (hash-checked after copy). flash\tilt_marbles_esp32.ino_flashed.bin
+      updated to the 20:49 image (B8BC9F47...66DE) — that is what the board
+      runs until the 21:17 build is OTA-flashed; the 20:14 image is gone from
+      disk (rebuildable from git 61f337c). Promoted in the sections above.
+2026-12-09 20:49  Rush intro sequence + red result banner build
+    (superseded 21:17; flashed via OTA & countdown confirmed working; still
+    on the board until the 21:17 build is flashed):
     * User request: (a) the Rush win/result popup in red, (b) at Rush round
       start show the previous best time first, then a countdown from 5 before
       the timer starts, (c) the Rush end popup in red as well.
@@ -438,7 +497,7 @@ CHANGELOG
       left as the 20:14 image -- the board still runs it until the new build
       is flashed (OTA). Promoted in the sections above.
 2026-12-09 20:14  Rush hole/gem retune build (superseded 20:49; flashed &
-    verified; still on the board until the 20:49 build is flashed):
+    verified; no longer on the board; image gone from disk):
     * First hardware playtest of the 19:30 build found the Rush spawn TRAPPED:
       holes at (103,45) + (103,315) blocked both directions of the outer
       corridor (a 17 px hole fully blocks a corridor leaving ~9-11.5 px of

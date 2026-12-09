@@ -142,10 +142,11 @@ question: end the round after N falls?).
 
 - Timer starts when the round spawns; displayed as `M:SS.T` (minutes:seconds.tenths).
   **Update (2026-12-09 20:49 build):** every round now opens with an intro
-  sequence — the previous best time card (~1.8 s, red; "NO BEST YET" when there
-  is no record) followed by a big red 5→1 countdown (~1 s per digit, "GET
+  sequence — the previous best time card (~1.8 s; "NO BEST YET" when there
+  is no record) followed by a big 5→1 countdown (~1 s per digit, "GET
   READY"). The ball stays frozen at spawn (`physicsStep()` returns early while
   `rushIntro`) and the clock only starts at GO (`rushIntro` / `rushIntroMs`).
+  **(21:17 build: every overlay in every mode is red — single `OVERLAY_COLOR`.)**
 - Final time = elapsed + 3 s × falls.
 - Best time stored in **NVS** via `Preferences.h` (ESP32 core built-in — no new
   library). Namespace `"rush"`, key `"best"`, uint32 milliseconds, 0 = no record.
@@ -160,8 +161,9 @@ question: end the round after N falls?).
 1. Ball center over the goal hole → `rushPhase = FINISHED`, timer stops.
 2. Banner for `WIN_HOLD_MS` (2 s), stamped into the band framebuffer like WIN!!!:
    big final time (`0:42.3`), small `BEST 0:39.8` line, `NEW BEST!` flash when
-   applicable, `GEMS 3/5`. **Update (20:49 build):** all banner lines are red
-   (`RUSH_RESULT_COLOR 0xF800`); the other modes' WIN!!! stays white.
+   applicable, `GEMS 3/5`. **Update (20:49 build):** all banner lines are red;
+   **Update (21:17 build):** every text overlay in every mode is red (single
+   `OVERLAY_COLOR 0xF800`) — including the other modes' WIN!!!.
 3. After 2 s → `startRound()` as usual (random mode), same as every other mode.
 4. **Shake during the banner → instant `startRushRound()`** (retry loop without
    re-rolling the mode — a time trial needs a tight retry loop). One `if` in the
