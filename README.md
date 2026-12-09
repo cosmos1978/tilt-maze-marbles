@@ -34,6 +34,12 @@ orientation) starts a new round with a random mode:
 | **Maze** | ~30% | A single marble and a randomly generated maze that fills the round screen. Guide the marble to the exit hole with the green rim. |
 | **Sumo** | ~30% | You are the big white ball in the middle (immune to holes). Five enemy marbles sit near the centre, six red sink-holes around the rim. The enemies are **not** affected by tilting — only your ball moves with gravity — so you must shove every enemy into a hole. Win when all enemies are sunk. |
 
+The three modes:
+
+| Classic | Maze | Sumo |
+|:---:|:---:|:---:|
+| <img src="classic.jpg" width="240" alt="Classic mode"> | <img src="maze.jpg" width="240" alt="Maze mode"> | <img src="sumo.jpg" width="240" alt="Sumo mode"> |
+
 ### Serial commands (115200 baud)
 
 | Key | Action |
