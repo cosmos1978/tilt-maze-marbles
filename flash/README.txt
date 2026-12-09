@@ -2,8 +2,8 @@ TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
 App image built 2026-12-09 22:03 (black text panels behind every overlay —
-readability fix on top of the 21:34 colour-order fix; BUILT — the board
-still runs the 21:17 build, where red renders blue, until it is flashed),
+readability fix on top of the 21:34 colour-order fix; FLASHED & VERIFIED
+on hardware 2026-12-09 ~22:35 via OTA — panels confirmed working),
 Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
@@ -20,7 +20,7 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 
 
 CURRENT BUILD — 2026-12-09 22:03 (black text panels behind every overlay —
-readability fix; BUILT — not yet flashed)
+readability fix; FLASHED & VERIFIED on hardware via OTA 2026-12-09 ~22:35)
 --------------------------------------------------------------------------------
   User report after the 21:34 colour fix was published: "the text is very
   hard to read ... the background is contrasting very bad with the letters".
@@ -44,7 +44,7 @@ readability fix; BUILT — not yet flashed)
   the documented toolchain; bootloader / partitions / boot_app0 hash-verified
   UNCHANGED.
 
-  App image — identical copies (NOT yet on the board):
+  App image — identical copies (exactly what the board runs now):
     flash\app_write_at_0x010000.bin
       = flash\tilt_marbles_esp32.ino.bin
       = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
@@ -58,16 +58,18 @@ readability fix; BUILT — not yet flashed)
     SHA256: D143F1FBCCE3F1B78213B46B164B88B8BE0245B3971B61AE345146FCE8522309
     USB flashing ONLY — never upload this file over OTA.
 
-  To put it on the board: OTA — shake hard with the screen down (or serial
-  'o'), join the "marbles-ota" access point, browse to http://192.168.4.1 and
-  upload the APP image above (never the merged image). This image carries
-  BOTH the 21:34 colour-order fix and this readability fix; until it is
-  flashed the board keeps running the 21:17 build (red renders blue),
-  preserved as flash\tilt_marbles_esp32.ino_flashed.bin.
+  Flashed on hardware 2026-12-09 ~22:35 via OTA — shake hard with the screen
+  down (or serial 'o'), join the "marbles-ota" access point, browse to
+  http://192.168.4.1 and upload the APP image above (never the merged image).
+  User confirmed every text overlay now sits on a solid black panel:
+  "everything works". The image carries BOTH the 21:34 colour-order fix and
+  this readability fix; flash\tilt_marbles_esp32.ino_flashed.bin now mirrors
+  it (refreshed from the 21:17 image, 0AA482A4...8D7A).
 
 
 PREVIOUS BUILD — 2026-12-09 21:34 (GC9A01 colour-order fix — red text
-renders red; superseded by the 22:03 readability build; never flashed)
+renders red; was on the board until the 22:03 OTA flash ~22:35 — red text
+confirmed ~22:25 but panels absent; superseded by the 22:03 build)
 --------------------------------------------------------------------------------
   The 21:17 all-red build was flashed and EVERY text overlay came up blue:
   the stock TFT_eSPI GC9A01 rotation table (TFT_Drivers\GC9A01_Rotation.h)
@@ -87,7 +89,7 @@ renders red; superseded by the 22:03 readability build; never flashed)
   the documented toolchain; bootloader / partitions / boot_app0 hash-verified
   UNCHANGED.
 
-  App image — identical copies (NOT yet on the board):
+  App image — identical copies (was on the board until the 22:03 flash):
     flash\app_write_at_0x010000.bin
       = flash\tilt_marbles_esp32.ino.bin
       = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
@@ -244,8 +246,8 @@ SUPERSEDED BUILD — 2026-12-09 17:06 (sumo friction tuning; never flashed)
 
 PREVIOUS FIRMWARE — VERIFIED ON HARDWARE (2026-12-09 12:53, OTA-fix build)
 --------------------------------------------------------------------------
-  App image — this is exactly what the board was running (until the CURRENT
-  BUILD above is flashed):
+  App image — this is exactly what the board was running (superseded by
+  later builds — see the sections above):
     flash\app_write_at_0x010000.bin
       = flash\tilt_marbles_esp32.ino.bin
       = flash\tilt_marbles_esp32.ino_flashed.bin
@@ -530,7 +532,7 @@ REBUILDING FROM SOURCE
 CHANGELOG
 ---------
 2026-12-09 22:03  Black text panels behind every overlay (readability fix;
-    CURRENT firmware; built, pending flash):
+    CURRENT firmware; FLASHED & VERIFIED on hardware ~22:35):
     * User report: text very hard to read — the pure-black background
       contrasts badly with the red letters because busy game elements
       (white pegs, coloured marbles, gems, hole rims) are drawn BEHIND the
@@ -546,12 +548,15 @@ CHANGELOG
       D143F1FB...2309. Bootloader / partitions / boot_app0 hash-verified
       UNCHANGED. Sketch 1,069,416 B (81%), globals 92,136 B (28%).
     * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
-      refreshed (hash-checked after copy). flash\tilt_marbles_esp32.ino_flashed.bin
-      left as the 21:17 image (0AA482A4...8D7A) — the board still runs it
-      until this build is OTA-flashed; this image carries both the colour-
-      order fix and the readability fix. Promoted in the sections above.
+      refreshed (hash-checked after copy). This image carries both the
+      colour-order fix and the readability fix. Promoted in the sections above.
+    * Flashed on hardware 2026-12-09 ~22:35 via OTA (app image at
+      http://192.168.4.1): panels confirmed behind every overlay — user:
+      "everything works". flash\..._flashed.bin refreshed from the 21:17
+      image (0AA482A4...8D7A) to this image (80E4A977...5D37).
 2026-12-09 21:34  GC9A01 colour-order fix
-    (superseded by the 22:03 readability build; built, pending flash):
+    (superseded by the 22:03 readability build; was on the board until the
+    22:03 OTA flash ~22:35 — red text confirmed ~22:25, panels absent):
     * The 21:17 all-red build was flashed; every text overlay rendered
       BLUE. Root cause: the stock TFT_eSPI GC9A01 rotation table
       (TFT_Drivers\GC9A01_Rotation.h) hard-codes the MADCTL BGR bit (0x08)

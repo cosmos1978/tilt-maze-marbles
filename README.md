@@ -206,7 +206,9 @@ from Source*.
 ## Current prebuilt firmware
 
 `flash/` contains the latest build — 2026-12-09 22:03: **black text panels —
-every overlay now sits on a solid black card** (readability fix). The 21:34
+every overlay now sits on a solid black card** (readability fix), **flashed &
+verified on hardware 2026-12-09 ~22:35 via OTA** — the user confirmed every
+overlay shows its black panel: "everything works". The 21:34
 colour-order fix made the text red again, but the red letters still fought
 with the busy field behind them (white pegs, marbles, gems, hole rims): a
 `fillTextPanel()` pass now paints a padded pure-black panel into the band
@@ -214,10 +216,8 @@ framebuffer behind the WIN!!! banner, the Rush live timer, the Rush intro and
 the Rush result banner, restoring red-on-black contrast while the game stays
 visible around the text. Mode split is Classic 30% / Maze 25% / Sumo 25% /
 Rush 20%; serial `h` starts a Rush round and shaking during the Rush result
-banner retries it. Built with the same documented toolchain — **not yet
-flashed**: the board still runs the 21:17 build (red rendered blue) until
-this image is uploaded; it carries the 21:34 colour-order fix as well. The
-previous images (21:34 colour-order fix, 21:17 all-red overlays, 20:49 Rush
+banner retries it. Built with the same documented toolchain; it carries the
+21:34 colour-order fix as well. The previous images (21:34 colour-order fix, 21:17 all-red overlays, 20:49 Rush
 intro, 20:14 Rush retune, 19:30 Rush build) are documented in
 [flash/README.txt](flash/README.txt).
 
