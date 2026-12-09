@@ -1,13 +1,14 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 17:06 (sumo friction tuning), Arduino ESP32 core 4.0.0,
+App image built 2026-12-09 19:30 (Rush game mode), Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
 -Os, DIO / 80 MHz / 4 MB flash. Bootloader, partition table and boot_app0 are
 unchanged since the first working flash (hash-verified identical across builds).
 (Game: shake the case for a new round — classic many-marbles + pegs, a one-ball
-random maze, or a sumo ring-out. ~30% maze / ~30% sumo / ~40% classic per shake.)
+random maze, a sumo ring-out, or a timed Rush run around "The Wheel".
+~30% classic / ~25% maze / ~25% sumo / ~20% rush per shake.)
 (OTA mode — a long shake with the screen DOWN (or the 'o' serial command)
 opens the WiFi access point "marbles-ota" for wireless firmware uploads.
 OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
@@ -15,36 +16,49 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT BUILD — 2026-12-09 17:06 (sumo friction tuning; NOT yet flashed)
-------------------------------------------------------------------------
-  Sumo-only tuning build: SUMO_FRICTION halved (260 -> 130 px/s^2) so a solid
-  shove slides an enemy roughly twice as far — one or two good hits now reach
-  the rim holes instead of needing three or four. Classic/maze physics are
-  untouched. Built with the documented toolchain; bootloader / partitions /
-  boot_app0 hash-verified UNCHANGED. The merged 4 MB image came from the
-  build itself and was region-checked against the previous FULL image
-  (support segments identical, app segment matches, tail 0xFF). The OTA
-  spot-check marker is present (no byte count).
+CURRENT BUILD — 2026-12-09 19:30 (Rush game mode; NOT yet flashed)
+------------------------------------------------------------------
+  Rush build: adds the fourth game mode "Rush" ("The Wheel"; spec in
+  ..\MARBLE_RUSH.md) — a timed solo run through three bead-chain rings
+  (radii 88/60/32 px, one 26 px gap each at 90/210/330 deg) into a green
+  goal at the centre. Red sink-holes cost a 3-second penalty and respawn
+  you at the last checkpoint; cyan gems are cosmetic; the best time is
+  persisted in NVS (namespace "rush", key "best"). Mode roll reworked to
+  ~30% classic / ~25% maze / ~25% sumo / ~20% rush. Serial 'h' starts a
+  Rush round; shaking during the Rush result banner retries it. Built with
+  the documented toolchain; bootloader / partitions / boot_app0
+  hash-verified UNCHANGED. The OTA spot-check marker is present (fixed
+  form, no byte count; broken form absent).
 
   App image — identical copies:
     flash\app_write_at_0x010000.bin
       = flash\tilt_marbles_esp32.ino.bin
       = flash\tilt_marbles_esp32.ino_flashed.bin
       = ..\tilt_marbles_esp32-latest.bin      (project-root convenience copy)
-    size:   1,063,600 bytes
-    SHA256: 76E7903A6974684FFA8EF835E6A0F5CBE13BF6987D8099D67AC97042F7029BE6
+    size:   1,068,384 bytes
+    SHA256: F006F3C1190D008355B9D3D47EA8A23A3462333A1FFB4E8C5A7A660989C9AA54
 
   Full 4 MB image — bootloader + partition table + boot_app0 + app merged:
     flash\tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin
       = flash\tilt_marbles_esp32.ino.merged.bin
     size:   4,194,304 bytes (0xFF-filled outside the four segments)
-    SHA256: B68EA6808AEA929639F2668F192C16DD81F5278C88A0476DB9D5A4EDF1D262C4
+    SHA256: 7C86E38E10B9F97A954A1B75E274083A9015393981E3400E72615397786A9B15
     USB flashing ONLY — never upload this file over OTA.
 
-  The board still runs the 12:53 build (next section) until this image is
-  flashed — USB or OTA (app image only, max 1.25 MB). After a successful
+  The board still runs the 12:53 build (two sections down) until this image
+  is flashed — USB or OTA (app image only, max 1.25 MB). After a successful
   playtest, log it in the changelog and fold these hashes into the verified
   section below.
+
+
+SUPERSEDED BUILD — 2026-12-09 17:06 (sumo friction tuning; never flashed)
+--------------------------------------------------------------------------
+  SUMO_FRICTION halved (260 -> 130 px/s^2) so a solid shove slides an enemy
+  roughly twice as far. Superseded by the 19:30 Rush build above, which
+  includes this tuning. For reference: app bin 1,063,600 B,
+  SHA256 76E7903A6974684FFA8EF835E6A0F5CBE13BF6987D8099D67AC97042F7029BE6;
+  merged 4 MB image SHA256
+  B68EA6808AEA929639F2668F192C16DD81F5278C88A0476DB9D5A4EDF1D262C4.
 
 
 PREVIOUS FIRMWARE — VERIFIED ON HARDWARE (2026-12-09 12:53, OTA-fix build)
@@ -212,8 +226,8 @@ AFTER FLASHING
   1. Remove the IO0 jumper and press RST (or power-cycle).
   2. The round display should light up: the boot round is always the classic
      mode (many marbles + random pegs + one hole). Shake the board to start a
-     new round - each shake randomly picks a mode (~30% maze / ~30% sumo /
-     ~40% classic):
+     new round - each shake randomly picks a mode (~30% classic / ~25% maze /
+     ~25% sumo / ~20% rush):
        - CLASSIC: a field of marbles to herd into the hole; win = all gone.
        - MAZE: a single marble and a randomly generated maze that fills the
          whole round screen; guide the marble to the green-rimmed exit hole.
@@ -222,6 +236,12 @@ AFTER FLASHING
          the rim. The enemies are NOT affected by tilting - only your ball
          moves with gravity - so you must physically shove every enemy into a
          hole; win = all enemies sunk.
+       - RUSH: a timed solo run around "The Wheel" - three bead rings with
+         one gap each between your ball (starting outside the outer ring)
+         and the green goal at the centre. Red sink-holes drop you back at
+         the last checkpoint and add a 3-second penalty; gems are cosmetic;
+         win = reach the goal. Best time is saved to flash; shake during
+         the result banner to retry immediately.
      Gravity is tilt-controlled via the ADXL345. The screen is rotated 90 deg
      CW to match the new case: tilting the case down should roll the marbles
      toward the bottom of the screen. If they roll UP instead, the rotation
@@ -238,6 +258,7 @@ AFTER FLASHING
        m  = force maze mode next round
        s  = force classic mode next round
        u  = force sumo mode next round
+       h  = start a Rush round ("The Wheel")
        c  = cycle color palette
        +  = more balls (classic mode)
        -  = fewer balls (classic mode)
@@ -314,7 +335,8 @@ REBUILDING FROM SOURCE
   Compile (from the project root, PowerShell):
     $env:TEMP = "$PWD\.tmp"; $env:TMP = "$PWD\.tmp"
     .tools\arduino-cli.exe --config-file .arduino\arduino-cli.yaml compile `
-      --fqbn esp32:esp32:esp32 --output-dir .tmp\build tilt_marbles_esp32
+      --fqbn esp32:esp32:esp32 --build-property "build.partitions=default" `
+      --build-property "build.opt=-Os" --output-dir .tmp\build tilt_marbles_esp32
   Output: .tmp\build\tilt_marbles_esp32.ino.bin (plus .partitions.bin,
     .bootloader.bin, boot_app0.bin, .elf, .map). Refresh the flash\ folder
     from these using the target names in the sections above.
@@ -326,8 +348,26 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
-2026-12-09 17:06  Sumo friction tuning build (CURRENT BUILD; hardware test
-                  pending):
+2026-12-09 19:30  Rush game mode build (CURRENT BUILD; hardware test pending):
+    * Fourth game mode "Rush" ("The Wheel") implemented per ..\MARBLE_RUSH.md
+      section 7: three bead rings (radii 88/60/32 px, one 26 px gap each at
+      90/210/330 deg), centre goal, red sink-holes (3 s penalty + checkpoint
+      respawn), cosmetic gems, live timer, result banner with NEW BEST, NVS
+      best-time persistence (namespace "rush", key "best"), serial 'h' start,
+      shake-during-banner retry.
+    * Mode roll reworked to <25 maze / <50 sumo / <70 rush / else classic
+      (~25 / ~25 / ~20 / ~30).
+    * Rebuilt with the documented toolchain. App bin 1,068,384 B
+      (SHA256 F006F3C1...AA54); merged 4 MB image SHA256
+      7C86E38E...9B15. OTA spot-check marker present (fixed form), broken
+      form absent.
+    * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
+      refreshed (hash-checked after copy). Bootloader / partitions / boot_app0
+      hash-verified UNCHANGED - left as-is.
+    * Board not connected at build time: the 12:53 OTA-fix build is still what
+      the board runs. Flash the new app image (USB or OTA), playtest Rush,
+      then promote it in the sections above.
+2026-12-09 17:06  Sumo friction tuning build (superseded 19:30; never flashed):
     * SUMO_FRICTION 260 -> 130 px/s^2 in the sketch (sumo mode only): a solid
       shove now travels ~2x as far, so enemies reach the rim holes in 1-2
       hits instead of 3-4. Classic/maze physics untouched.

@@ -9,8 +9,8 @@ first flash.
 
 - **Tilt physics** — marbles, pegs, mazes and holes all respond to gravity
   read from the ADXL345.
-- **Three game modes** — classic marble-herding, a random maze, and sumo
-  ring-out (below).
+- **Four game modes** — classic marble-herding, a random maze, sumo ring-out,
+  and Rush: a timed run around "The Wheel" (below).
 - **Shake to reset** — any shake starts a new round with a random mode.
 - **OTA updates** — a long screen-down shake opens the `marbles-ota` access
   point; upload the new firmware from any browser. Dual-slot layout, so a
@@ -30,15 +30,29 @@ orientation) starts a new round with a random mode:
 
 | Mode | Chance | Goal |
 |------|--------|------|
-| **Classic** | ~40% | Herd the field of marbles into the hole. Win when all are gone. `+` / `-` change the marble count. |
-| **Maze** | ~30% | A single marble and a randomly generated maze that fills the round screen. Guide the marble to the exit hole with the green rim. |
-| **Sumo** | ~30% | You are the big white ball in the middle (immune to holes). Five enemy marbles sit near the centre, six red sink-holes around the rim. The enemies are **not** affected by tilting — only your ball moves with gravity — so you must shove every enemy into a hole. Win when all enemies are sunk. |
+| **Classic** | ~30% | Herd the field of marbles into the hole. Win when all are gone. `+` / `-` change the marble count. |
+| **Maze** | ~25% | A single marble and a randomly generated maze that fills the round screen. Guide the marble to the exit hole with the green rim. |
+| **Sumo** | ~25% | You are the big white ball in the middle (immune to holes). Five enemy marbles sit near the centre, six red sink-holes around the rim. The enemies are **not** affected by tilting — only your ball moves with gravity — so you must shove every enemy into a hole. Win when all enemies are sunk. |
+| **Rush** | ~20% | A timed solo run around "The Wheel" (rules below). Reach the green goal at the centre as fast as you can; every sink-hole costs a 3-second penalty. Your best time is saved to flash. |
 
-The three modes:
+Three of the four modes:
 
 | Classic | Maze | Sumo |
 |:---:|:---:|:---:|
 | <img src="classic.jpg" width="240" alt="Classic mode"> | <img src="maze.jpg" width="240" alt="Maze mode"> | <img src="sumo.jpg" width="240" alt="Sumo mode"> |
+
+**Rush — "The Wheel"** is the odd one out: a *timed run*, not a
+last-marble-alive fight. Your ball starts near the rim, outside the outermost
+bead ring. Three bead-chain rings stand between you and the green goal hole at
+the centre — radii 88, 60 and 32 px — each with a single 26 px gap (staggered
+at 90°, 210° and 330°). Red sink-holes scattered around the rings drop you
+back at your last checkpoint and add a **3-second penalty** to the clock; a
+checkpoint is claimed each time you pass a ring. The cyan gems are pure
+decoration — they score nothing. The clock starts when the round begins and
+stops when the ball drops into the goal, penalties included. Your best time is
+persisted in flash (NVS); beat it and the banner says **NEW BEST!**. Shake
+during the banner to retry immediately, or send `h` over serial to start a
+Rush round at any time.
 
 ### Serial commands (115200 baud)
 
@@ -46,6 +60,7 @@ The three modes:
 |-----|--------|
 | `r` | Reset / new round (random mode roll) |
 | `m` / `s` / `u` | Force maze / classic / sumo next round |
+| `h` | Start a Rush round ("The Wheel") |
 | `c` | Cycle colour palette |
 | `+` / `-` | More / fewer marbles (classic) |
 | `1` / `3` / `0` | Screen rotation: 90° CW / 90° CCW / portrait (live, no reflash) |
@@ -120,7 +135,8 @@ esptool --port COM4 --baud 115200 write_flash --flash-mode dio --flash-freq 80m 
 
 Power-cycle the board **lying flat, screen up** — that calibrates the
 "screen-down" direction used by the OTA shake gesture. The boot round
-(classic) should appear; tilt to play, shake for a new round.
+(classic) should appear; tilt to play, shake for a new round — classic, maze,
+sumo or rush. In Rush, shake during the result banner to retry immediately.
 
 ### 3. Update wirelessly (OTA)
 
@@ -149,6 +165,7 @@ Notes:
 | `tilt_marbles_esp32/tilt_marbles_esp32.ino` | Firmware source (the live sketch) |
 | `tilt_marbles_esp32/tft_espi_User_Setup.h` | Reference copy of the TFT_eSPI panel/pin configuration (see *Building from source*) |
 | `tilt_marbles_esp32/bootloader.bin` | Copy of the verified bootloader (identical to `flash/bootloader_write_at_0x001000.bin`) |
+| `MARBLE_RUSH.md` | Design spec for the Rush mode ("The Wheel") — implemented in the current build |
 | `flash/` | Prebuilt flash images and the full flashing guide ([README.txt](flash/README.txt)) |
 | `tilt_marbles_esp32-latest.bin` | Convenience copy of the current app image, handy for OTA uploads |
 | `marbles.scad` | OpenSCAD source of the 3D-printed case |
@@ -186,17 +203,20 @@ from Source*.
 
 ## Current prebuilt firmware
 
-`flash/` contains the latest build — 2026-12-09 sumo tuning (SUMO_FRICTION
-halved so one solid hit slides an enemy ~2× as far; classic/maze physics
-untouched). Built with the same documented toolchain; hardware verification
-pending. The previous image (12:53 OTA-fix build, USB-flashed and
-OTA-verified end-to-end on hardware) is documented in
+`flash/` contains the latest build — 2026-12-09 19:30: the **Rush** game mode
+("The Wheel", spec in [MARBLE_RUSH.md](MARBLE_RUSH.md)): a timed solo run
+through three bead-ring gaps into a centre goal, with 3-second sink-hole
+penalties, checkpoints, cosmetic gems and a best time persisted in NVS. Mode
+split is now Classic 30% / Maze 25% / Sumo 25% / Rush 20%; serial `h` starts a
+Rush round and shaking during the Rush result banner retries it. Built with
+the same documented toolchain; hardware verification pending. The previous
+image (17:06 sumo-tuning build) is documented in
 [flash/README.txt](flash/README.txt).
 
 | File | Size | SHA256 |
 |------|------|--------|
-| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,063,600 B | `76E7903A6974684FFA8EF835E6A0F5CBE13BF6987D8099D67AC97042F7029BE6` |
-| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `B68EA6808AEA929639F2668F192C16DD81F5278C88A0476DB9D5A4EDF1D262C4` |
+| `app_write_at_0x010000.bin` (= `tilt_marbles_esp32.ino.bin` = `tilt_marbles_esp32-latest.bin`) | 1,068,384 B | `F006F3C1190D008355B9D3D47EA8A23A3462333A1FFB4E8C5A7A660989C9AA54` |
+| `tilt_marbles_esp32_FULL_4MB_write_at_0x00000.bin` (= `...merged.bin`) | 4,194,304 B | `7C86E38E10B9F97A954A1B75E274083A9015393981E3400E72615397786A9B15` |
 
 Bootloader, partition table and boot_app0 are stable across builds (their
 hashes are listed in [flash/README.txt](flash/README.txt)).

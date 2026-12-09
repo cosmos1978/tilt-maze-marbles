@@ -18,7 +18,13 @@
  *      a ring of red sink-holes around the rim -- the enemies ignore tilt
  *      entirely, so you must physically shove every one of them into a hole
  *      with your ball.
- *    - win the round (sink every marble / solve the maze / sink every enemy)
+ *      Sometimes (RUSH_CHANCE_PERCENT) it is a RUSH round -- "The Wheel": one
+ *      ball races inward through the gaps of three bead-chain rings toward the
+ *      center goal. Red sink-holes cost 3.0 s each (respawn at the last
+ *      checkpoint); cyan gems are cosmetic. The result banner shows your time
+ *      and the best time persisted in NVS flash.
+ *    - win the round (sink every marble / solve the maze / sink every enemy /
+ *      reach the rush goal)
  *      and "WIN!!!" pops up for 2 s, then the next round starts automatically
  *    - rendered as filled circles on a pure-black background inside a thin
  *      light-gray circular border, pushed to the display in DMA bands
@@ -90,6 +96,7 @@
  *      s  = force a classic marbles round   u  = force a sumo round
  *      c  = cycle color palette             +  = add one marble
  *      -  = remove one marble               0/1/3 = screen rotation
+ *      h  = force a rush round
  *      x  = cancel OTA mode (back to the game)
  *
  *  Notes:
@@ -107,6 +114,7 @@
 #include <WiFi.h>        // OTA mode: SoftAP + IP (ESP32 core built-in)
 #include <WebServer.h>   // OTA mode: tiny upload web server (core built-in)
 #include <Update.h>      // OTA mode: firmware streaming into the OTA slot
+#include <Preferences.h> // rush mode: best time persisted in NVS flash
 
 /* ============================== CONFIG ==================================== */
 
@@ -142,7 +150,7 @@
 #define WIN_HOLD_MS   2000        // "WIN!!!" banner duration, ms
 
 /* --- Maze mode (random alternate round type) --------------------------------*/
-#define MAZE_CHANCE_PERCENT 30    // % of shake/'r' resets that become a maze
+#define MAZE_CHANCE_PERCENT 25    // % of shake/'r' resets that become a maze
 #define MAZE_GRID_N     7         // maze grid: cells per side
 #define MAZE_CELL       30        // maze cell size, px
 #define MAZE_ORIGIN     ((SCREEN_W - MAZE_GRID_N * MAZE_CELL) / 2)   // grid offset = 15
@@ -157,7 +165,7 @@
 /* --- Sumo mode (third alternate round type) ---------------------------------
  * One big immune "you" ball vs several enemy marbles. SUMO_HOLES sink-holes sit
  * around the rim; tilt to shove every enemy into a hole. Win = all enemies out. */
-#define SUMO_CHANCE_PERCENT 30    // % of shake/'r' resets that become a sumo round
+#define SUMO_CHANCE_PERCENT 25    // % of shake/'r' resets that become a sumo round
 #define SUMO_HOLES        6       // number of rim sink-holes
 #define SUMO_HOLE_R       9.0f    // sink-hole radius, px
 #define SUMO_HOLE_DIST    98.0f   // sink-hole center distance from screen center, px
@@ -170,6 +178,30 @@
                                   // (enemies ignore tilt; this stops a shove.
                                   //  Was 260 — halved so one solid hit travels
                                   //  ~2x as far and sinks enemies in 1-2 hits)
+
+/* --- Rush mode (fourth alternate round type) -------------------------------
+ * "The Wheel": one ball races inward through the gaps of three bead-chain
+ * rings toward the center goal. Sink holes cost RUSH_FALL_PENALTY_MS each
+ * (respawn at the last checkpoint); gems are cosmetic. Win = reach the goal;
+ * the best time is persisted in NVS flash (namespace "rush", key "best"). */
+#define RUSH_CHANCE_PERCENT 20      // % of rounds (shake/'r') that become rush
+#define RUSH_RING1_R      88.0f     // ring 1 radius, px (outermost bead chain)
+#define RUSH_RING2_R      60.0f     // ring 2 radius, px
+#define RUSH_RING3_R      32.0f     // ring 3 radius, px (innermost)
+#define RUSH_GAP1_DEG     90.0f     // gap center angle on ring 1, deg
+#define RUSH_GAP2_DEG     210.0f    // gap center angle on ring 2, deg
+#define RUSH_GAP3_DEG     330.0f    // gap center angle on ring 3, deg
+#define RUSH_GAP_PX       26.0f     // arc length of every ring gap, px
+#define RUSH_BALL_R       6         // the rush ball's radius, px
+#define RUSH_HOLE_R       8.5f      // sink-hole radius, px
+#define RUSH_GEM_R        5.0f      // cosmetic gem radius, px
+#define RUSH_GOAL_R       10.0f     // center goal-hole radius, px
+#define RUSH_FALL_PENALTY_MS 3000UL // time penalty added per fall, ms
+#define RUSH_MAX_HOLES    5         // sink-hole table capacity
+#define RUSH_MAX_GEMS     5         // gem table capacity
+#define RUSH_CP1_DIST     88.0f     // crossing ring 1 inward arms checkpoint 1
+#define RUSH_CP2_DIST     60.0f     // crossing ring 2 inward arms checkpoint 2
+#define RUSH_GEM_COLOR    0x07FF    // cyan gem fill
 
 /* --- Physics ---------------------------------------------------------------*/
 #define G_PER_G       900.0f      // px/s^2 of lateral gravity at 1 g of tilt
@@ -277,6 +309,37 @@ bool sumoMode = false;
 #define MAX_SUMO_HOLES 8
 float   sumoHoleX[MAX_SUMO_HOLES], sumoHoleY[MAX_SUMO_HOLES], sumoHoleR[MAX_SUMO_HOLES];
 uint8_t sumoHoleCount = 0;
+
+// Rush mode ("The Wheel") state. Hole/gem/checkpoint tables store (distance
+// from screen center, angle deg) pairs -- 0 deg = +x (right), angles grow
+// toward +y (down on screen, i.e. clockwise as seen). startRushRound()
+// converts them to x/y once per round.
+static const int16_t RUSH_HOLE_TABLE[RUSH_MAX_HOLES][2] = {
+  { 103,  45 }, { 103, 315 }, {  74, 150 }, {  74,  30 }, {  46, 270 }
+};
+static const int16_t RUSH_GEM_TABLE[RUSH_MAX_GEMS][2] = {
+  { 103, 225 }, {  74, 330 }, {  74, 120 }, {  46, 150 }, {  46, 300 }
+};
+static const int16_t RUSH_CP_TABLE[3][2] = {
+  { 103,   0 },    // cp 0: start, outside ring 1
+  {  74,  90 },    // cp 1: just inside ring 1's gap
+  {  46, 210 }     // cp 2: just inside ring 2's gap
+};
+float rushHoleX[RUSH_MAX_HOLES], rushHoleY[RUSH_MAX_HOLES];
+float rushGemX[RUSH_MAX_GEMS], rushGemY[RUSH_MAX_GEMS];
+bool  rushMode = false;
+bool  rushFinished = false;         // goal reached this round
+bool  rushNewBest = false;          // result banner flagged a new record
+uint32_t rushStartMs = 0;           // millis() when the round started
+uint32_t rushPenaltyMs = 0;         // accumulated fall penalties
+uint32_t rushFinalMs = 0;           // final time captured at the goal
+uint32_t rushBestMs = 0;            // NVS best time, 0 = no record yet
+uint8_t rushCp = 0;                 // highest checkpoint reached (0..2)
+uint8_t rushFalls = 0;              // falls this round
+uint8_t rushHoleCount = 0;          // sink holes placed this round
+uint8_t rushGemCount = 0;           // gems placed this round
+bool  rushGemTaken[RUSH_MAX_GEMS];
+Preferences rushPrefs;              // NVS: namespace "rush", key "best"
 
 // Maze state (filled by generateMaze()/buildMazeWalls() on a maze round).
 #define M_N 1                     // cell connection bits (N/E/S/W)
@@ -614,6 +677,7 @@ void buildMazeWalls() {
 // Start a maze round: fresh perfect maze as wall beads, a green exit hole at
 // the farthest cell, and one ball at rest in a random start cell.
 void startMazeRound() {
+  rushMode = false;
   rollPalette();
   generateMaze();
   buildMazeWalls();
@@ -641,6 +705,7 @@ void startMazeRound() {
 // "you" ball parked at the center, and several enemy marbles to shove into the
 // holes. No pegs -- a clean ring. Win = every enemy sunk (the player remains).
 void startSumoRound() {
+  rushMode = false;
   rollPalette();
   obsCount = 0;                       // clean ring: no pegs
   holeR = 0.0f;                       // single-hole capture path disabled
@@ -692,11 +757,87 @@ void startSumoRound() {
   winActive = false;
 }
 
+/* --- Rush round: "The Wheel" -------------------------------------------------
+ * Three concentric bead-chain walls (reusing the obstacle array: MAZE_WALL_R
+ * beads spaced MAZE_WALL_STEP apart along each ring) with one RUSH_GAP_PX arc
+ * gap each, sink holes and gems from the tables above, and the goal hole at
+ * the center. The ball starts at rest outside ring 1. */
+static void rushPolar(float dist, float deg, float *px, float *py) {
+  float a = deg * (PI / 180.0f);
+  *px = BALL_CX + dist * cosf(a);
+  *py = BALL_CY + dist * sinf(a);
+}
+
+static void rushAddRing(float radius, float gapDeg) {
+  // Beads along the ring, skipping the arc gap centered on gapDeg.
+  const float twoPi = 2.0f * PI;
+  float gapCenter = gapDeg * (PI / 180.0f);
+  float gapHalf = (RUSH_GAP_PX * 0.5f) / radius;   // half gap angle, rad
+  float step = MAZE_WALL_STEP / radius;            // bead spacing, rad
+  for (float a = 0.0f; a < twoPi; a += step) {
+    float da = a - gapCenter;
+    while (da >= PI) da -= twoPi;                 // wrap into [-pi, pi)
+    while (da < -PI) da += twoPi;
+    if (fabsf(da) < gapHalf) continue;             // inside the gap: no bead
+    obsX[obsCount] = BALL_CX + radius * cosf(a);
+    obsY[obsCount] = BALL_CY + radius * sinf(a);
+    obsR[obsCount] = MAZE_WALL_R;
+    obsCount++;
+  }
+}
+
+void startRushRound() {
+  mazeMode = false;
+  sumoMode = false;
+  rushMode = true;
+  rushFinished = false;
+  rushNewBest = false;
+  rushCp = 0;
+  rushFalls = 0;
+  rushPenaltyMs = 0;
+  rushFinalMs = 0;
+  winActive = false;
+
+  rollPalette();
+
+  // The rush ball: start at (103 px, 0 deg), at rest.
+  float sx, sy;
+  rushPolar(103.0f, 0.0f, &sx, &sy);
+  bX[0] = sx;  bY[0] = sy;
+  bVX[0] = 0.0f;  bVY[0] = 0.0f;
+  bR[0] = RUSH_BALL_R;
+  bShade[0] = 1;
+  ballCount = 1;
+
+  // Three bead-chain rings with one gap each.
+  obsCount = 0;
+  rushAddRing(RUSH_RING1_R, RUSH_GAP1_DEG);
+  rushAddRing(RUSH_RING2_R, RUSH_GAP2_DEG);
+  rushAddRing(RUSH_RING3_R, RUSH_GAP3_DEG);
+
+  // Goal hole at the center; sink holes and gems from the tables.
+  holeX = BALL_CX;  holeY = BALL_CY;  holeR = RUSH_GOAL_R;
+  rushHoleCount = RUSH_MAX_HOLES;
+  for (uint8_t h = 0; h < rushHoleCount; h++) {
+    rushPolar((float)RUSH_HOLE_TABLE[h][0], (float)RUSH_HOLE_TABLE[h][1],
+              &rushHoleX[h], &rushHoleY[h]);
+  }
+  rushGemCount = RUSH_MAX_GEMS;
+  for (uint8_t g = 0; g < rushGemCount; g++) {
+    rushGemTaken[g] = false;
+    rushPolar((float)RUSH_GEM_TABLE[g][0], (float)RUSH_GEM_TABLE[g][1],
+              &rushGemX[g], &rushGemY[g]);
+  }
+
+  rushStartMs = millis();
+}
+
 /* ============================ ROUND DISPATCHER ============================= */
 
 // Classic round: new color range, new hole, new peg layout and a new batch of
 // 5..20 marbles (random sizes/shades).
 void startClassicRound() {
+  rushMode = false;
   mazeMode = false;
   sumoMode = false;
   rollPalette();
@@ -709,17 +850,81 @@ void startClassicRound() {
 
 // Start a fresh round. Shaking the device, the 'r' command and the post-WIN
 // restart all go through here: MAZE_CHANCE_PERCENT maze, SUMO_CHANCE_PERCENT
-// sumo, the rest classic marbles.
+// sumo, RUSH_CHANCE_PERCENT rush, the rest classic marbles.
 void startRound() {
   uint8_t roll = (uint8_t)random(100);
   if (roll < MAZE_CHANCE_PERCENT)                            startMazeRound();
   else if (roll < MAZE_CHANCE_PERCENT + SUMO_CHANCE_PERCENT) startSumoRound();
+  else if (roll < MAZE_CHANCE_PERCENT + SUMO_CHANCE_PERCENT + RUSH_CHANCE_PERCENT) startRushRound();
   else                                                       startClassicRound();
 }
 
 // Human-readable current mode name (for serial logs).
 static const char *modeName() {
-  return sumoMode ? "sumo" : (mazeMode ? "maze" : "classic");
+  return rushMode ? "rush" : (sumoMode ? "sumo" : (mazeMode ? "maze" : "classic"));
+}
+
+// Rush mode per-substep events: sink holes (a fall respawns the ball at the
+// last checkpoint and adds RUSH_FALL_PENALTY_MS to the clock), gem pickups
+// (cosmetic), checkpoint crossings and the goal (win). Called from inside the
+// physics substep loop so a fast ball cannot tunnel through the small holes.
+static void rushSubstepEvents() {
+  if (rushFinished || ballCount == 0) return;
+  float bx = bX[0], by = bY[0];
+
+  // --- Goal: reach the center hole -> finish the round ----------------------
+  float gdx = bx - holeX, gdy = by - holeY;
+  if (gdx * gdx + gdy * gdy < RUSH_GOAL_R * RUSH_GOAL_R) {
+    rushFinished = true;
+    rushFinalMs = millis() - rushStartMs + rushPenaltyMs;
+    if (rushBestMs == 0 || rushFinalMs < rushBestMs) {
+      rushNewBest = true;
+      rushBestMs = rushFinalMs;
+      rushPrefs.begin("rush", false);
+      rushPrefs.putUInt("best", rushBestMs);
+      rushPrefs.end();
+    }
+    winActive = true;
+    winUntil = millis() + WIN_HOLD_MS;
+    Serial.printf("[rush] GOAL! final %lu ms (%u falls, +%lu ms penalty)%s\n",
+                  (unsigned long)rushFinalMs, (unsigned)rushFalls,
+                  (unsigned long)rushPenaltyMs, rushNewBest ? " -- NEW BEST!" : "");
+    return;
+  }
+
+  // --- Sink holes: a fall respawns at the last checkpoint + time penalty ----
+  for (uint8_t h = 0; h < rushHoleCount; h++) {
+    float hdx = bx - rushHoleX[h], hdy = by - rushHoleY[h];
+    if (hdx * hdx + hdy * hdy < RUSH_HOLE_R * RUSH_HOLE_R) {
+      rushFalls++;
+      rushPenaltyMs += RUSH_FALL_PENALTY_MS;
+      float rx, ry;
+      rushPolar((float)RUSH_CP_TABLE[rushCp][0], (float)RUSH_CP_TABLE[rushCp][1], &rx, &ry);
+      bX[0] = rx;  bY[0] = ry;
+      bVX[0] = 0.0f;  bVY[0] = 0.0f;
+      Serial.printf("[rush] FALL #%u -> respawn at cp%u, +%.1f s penalty\n",
+                    (unsigned)rushFalls, (unsigned)rushCp, RUSH_FALL_PENALTY_MS / 1000.0f);
+      return;
+    }
+  }
+
+  // --- Gems: cosmetic pickups ------------------------------------------------
+  float gemReach = RUSH_GEM_R + (float)bR[0];
+  for (uint8_t g = 0; g < rushGemCount; g++) {
+    if (rushGemTaken[g]) continue;
+    float gdx = bx - rushGemX[g], gdy = by - rushGemY[g];
+    if (gdx * gdx + gdy * gdy < gemReach * gemReach) {
+      rushGemTaken[g] = true;
+      Serial.printf("[rush] gem %u/%u collected (cosmetic)\n",
+                    (unsigned)(g + 1), (unsigned)rushGemCount);
+    }
+  }
+
+  // --- Checkpoints: crossing each ring inward arms the next respawn ---------
+  float dx = bx - BALL_CX, dy = by - BALL_CY;
+  float dist = sqrtf(dx * dx + dy * dy);
+  if (rushCp == 0 && dist < RUSH_CP1_DIST) rushCp = 1;
+  else if (rushCp == 1 && dist < RUSH_CP2_DIST) rushCp = 2;
 }
 
 /* ============================== PHYSICS =================================== */
@@ -745,6 +950,7 @@ void physicsStep() {
   const float drag = 1.0f - AIR_DRAG * PHYS_DT;
 
   for (int s = 0; s < SUBSTEPS; s++) {
+    if (rushMode) rushSubstepEvents();   // sinks/gems/checkpoints/goal: per-substep, no tunneling
     // --- Integrate ----------------------------------------------------------
     for (uint8_t i = 0; i < ballCount; i++) {
       if (sumoMode && i > 0) {
@@ -844,6 +1050,7 @@ void physicsStep() {
   // (Swap-with-last removal keeps every parallel array consistent.) In sumo
   // mode ball 0 is the immune player (never sinks); enemies sink into any of
   // the rim holes. Classic/maze use the single goal hole.
+  if (rushMode) return;   // rush: sinks/goal are handled per-substep in rushSubstepEvents()
   for (int i = (int)ballCount - 1; i >= 0; i--) {
     if (sumoMode && i == 0) continue;                 // the player is immune
     bool captured = false;
@@ -937,6 +1144,140 @@ static void drawHole(int y0, float hx, float hy, float hr, uint16_t fillC, uint1
   }
 }
 
+// --- Rush HUD glyphs: a minimal 5x7 set (digits, the letters the result lines
+// need, plus space / : / . / ! //). Bit 4 is the LEFTMOST pixel column.
+static const uint8_t RG_0[7] = { 0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110 };
+static const uint8_t RG_1[7] = { 0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110 };
+static const uint8_t RG_2[7] = { 0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111 };
+static const uint8_t RG_3[7] = { 0b01110, 0b10001, 0b00001, 0b01110, 0b00001, 0b10001, 0b01110 };
+static const uint8_t RG_4[7] = { 0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010 };
+static const uint8_t RG_5[7] = { 0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110 };
+static const uint8_t RG_6[7] = { 0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110 };
+static const uint8_t RG_7[7] = { 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000 };
+static const uint8_t RG_8[7] = { 0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110 };
+static const uint8_t RG_9[7] = { 0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100 };
+static const uint8_t RG_B[7] = { 0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110 };
+static const uint8_t RG_E[7] = { 0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111 };
+static const uint8_t RG_G[7] = { 0b01110, 0b10001, 0b10000, 0b10111, 0b10001, 0b10001, 0b01110 };
+static const uint8_t RG_I[7] = { 0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b11111 };
+static const uint8_t RG_M[7] = { 0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001 };
+static const uint8_t RG_N[7] = { 0b10001, 0b11001, 0b10101, 0b10101, 0b10011, 0b10001, 0b10001 };
+static const uint8_t RG_S[7] = { 0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110 };
+static const uint8_t RG_T[7] = { 0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100 };
+static const uint8_t RG_W[7] = { 0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001 };
+static const uint8_t RG_SPACE[7] = { 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000 };
+static const uint8_t RG_COLON[7] = { 0b00000, 0b00100, 0b00100, 0b00000, 0b00100, 0b00100, 0b00000 };
+static const uint8_t RG_DOT[7] = { 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00100, 0b00100 };
+static const uint8_t RG_SLASH[7] = { 0b00001, 0b00010, 0b00010, 0b00100, 0b01000, 0b01000, 0b10000 };
+static const uint8_t RG_BANG[7] = { 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00000, 0b00100 };
+
+static const uint8_t *const RG_DIGITS[10] = {
+  RG_0, RG_1, RG_2, RG_3, RG_4, RG_5, RG_6, RG_7, RG_8, RG_9
+};
+
+// Map one character to its 5x7 bitmap; unknown characters render as spaces.
+static const uint8_t *rushGlyph(char c) {
+  if (c >= '0' && c <= '9') return RG_DIGITS[c - '0'];
+  switch (c) {
+    case 'B': return RG_B;
+    case 'E': return RG_E;
+    case 'G': return RG_G;
+    case 'I': return RG_I;
+    case 'M': return RG_M;
+    case 'N': return RG_N;
+    case 'S': return RG_S;
+    case 'T': return RG_T;
+    case 'W': return RG_W;
+    case ':': return RG_COLON;
+    case '.': return RG_DOT;
+    case '/': return RG_SLASH;
+    case '!': return RG_BANG;
+    default:  return RG_SPACE;
+  }
+}
+
+// Pixel width of a string at scale sc (5 px glyph + 1 px gap per character).
+static int textWidth(const char *s, int sc) {
+  int n = 0;
+  while (s[n]) n++;
+  return n > 0 ? (n * 6 - 1) * sc : 0;
+}
+
+// Stamp a rushGlyph()-compatible string into the current render band, with the
+// same band clipping the banner text uses. (tx, ty) = top-left pixel, sc = scale.
+static void stampText(int y0, const char *s, int tx, int ty, int sc, uint16_t color) {
+  const char *p = s;
+  int cx = tx;
+  while (*p) {
+    const uint8_t *bits = rushGlyph(*p);
+    for (int r = 0; r < 7; r++) {
+      int sy0 = ty + r * sc;
+      if (sy0 >= y0 + BAND_H || sy0 + sc <= y0) continue;   // glyph row outside band
+      for (int dy = 0; dy < sc; dy++) {
+        int sy = sy0 + dy;
+        if (sy < y0 || sy >= y0 + BAND_H) continue;
+        uint16_t *pRow = &fbBand[(sy - y0) * SCREEN_W];
+        for (int col = 0; col < 5; col++) {
+          if (!(bits[r] & (1 << (4 - col)))) continue;
+          for (int dx = 0; dx < sc; dx++) {
+            int sx = cx + col * sc + dx;
+            if (sx >= 0 && sx < SCREEN_W) pRow[sx] = color;
+          }
+        }
+      }
+    }
+    cx += (5 + 1) * sc;
+    p++;
+  }
+}
+
+// Format milliseconds as M:SS.T (tenths of a second), e.g. 75430 -> "1:15.4".
+static void formatTime(uint32_t ms, char *buf) {
+  uint32_t tenths = (ms + 50UL) / 100UL;
+  uint32_t t = tenths % 10UL;
+  uint32_t s = (tenths / 10UL) % 60UL;
+  uint32_t m = tenths / 600UL;
+  snprintf(buf, 12, "%lu:%02lu.%lu", (unsigned long)m, (unsigned long)s, (unsigned long)t);
+}
+
+// Draw a gem as a filled diamond (L1 norm) in the current band.
+static void drawGemDiamond(int y0, float gx, float gy, float gr, uint16_t color) {
+  int x0 = (int)(gx - gr) - 1;  if (x0 < 0) x0 = 0;
+  int x1 = (int)(gx + gr) + 1;  if (x1 > SCREEN_W - 1) x1 = SCREEN_W - 1;
+  int yy0 = (int)(gy - gr) - 1; if (yy0 < y0) yy0 = y0;
+  int yy1 = (int)(gy + gr) + 1; if (yy1 > y0 + BAND_H - 1) yy1 = y0 + BAND_H - 1;
+  if (yy0 > yy1 || x0 > x1) return;
+  for (int yy = yy0; yy <= yy1; yy++) {
+    float dy = (float)yy - gy;
+    uint16_t *p = &fbBand[(yy - y0) * SCREEN_W];
+    for (int xx = x0; xx <= x1; xx++) {
+      float dx = (float)xx - gx;
+      if (fabsf(dx) + fabsf(dy) <= gr) p[xx] = color;
+    }
+  }
+}
+
+// Rush result banner (replaces WIN!!! when a rush round is celebrated):
+// final time, best time, and either NEW BEST! or the gem tally.
+static void drawRushResult(int y0) {
+  char tbuf[12], bbuf[12], line[24];
+  formatTime(rushFinalMs, tbuf);
+  stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 3)) / 2, 72, 3, WIN_COLOR);
+
+  formatTime(rushBestMs, bbuf);
+  snprintf(line, sizeof(line), "BEST %s", bbuf);
+  stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 104, 2, WIN_COLOR);
+
+  if (rushNewBest) {
+    stampText(y0, "NEW BEST!", (SCREEN_W - textWidth("NEW BEST!", 2)) / 2, 128, 2, WIN_COLOR);
+  } else {
+    uint8_t taken = 0;
+    for (uint8_t g = 0; g < rushGemCount; g++) if (rushGemTaken[g]) taken++;
+    snprintf(line, sizeof(line), "GEMS %u/%u", (unsigned)taken, (unsigned)rushGemCount);
+    stampText(y0, line, (SCREEN_W - textWidth(line, 2)) / 2, 128, 2, WIN_COLOR);
+  }
+}
+
 void renderFrame() {
   const uint16_t *pal = activePal;
 
@@ -952,7 +1293,7 @@ void renderFrame() {
     // 2) Holes (drawn under the marbles, so a marble rolling over the edge
     //    stays visible). Classic/maze use the single goal hole (green exit in
     //    maze mode); sumo mode draws its ring of red rim sink-holes instead.
-    if (!sumoMode && holeR > 0.0f) {
+    if (!sumoMode && !rushMode && holeR > 0.0f) {
       uint16_t fillC = mazeMode ? EXIT_FILL : HOLE_FILL;
       uint16_t rimC  = mazeMode ? EXIT_RIM  : HOLE_RIM;
       drawHole(y0, holeX, holeY, holeR, fillC, rimC);
@@ -960,6 +1301,17 @@ void renderFrame() {
     if (sumoMode) {
       for (uint8_t h = 0; h < sumoHoleCount; h++)
         drawHole(y0, sumoHoleX[h], sumoHoleY[h], sumoHoleR[h], SUMO_HOLE_FILL, SUMO_HOLE_RIM);
+    }
+
+    // 2b) Rush mode: the goal hole (green, center), the sink holes (red rim)
+    //     and the cosmetic gems -- drawn under the pegs and marbles.
+    if (rushMode) {
+      drawHole(y0, holeX, holeY, holeR, EXIT_FILL, EXIT_RIM);
+      for (uint8_t h = 0; h < rushHoleCount; h++)
+        drawHole(y0, rushHoleX[h], rushHoleY[h], RUSH_HOLE_R, SUMO_HOLE_FILL, SUMO_HOLE_RIM);
+      for (uint8_t g = 0; g < rushGemCount; g++)
+        if (!rushGemTaken[g])
+          drawGemDiamond(y0, rushGemX[g], rushGemY[g], RUSH_GEM_R, RUSH_GEM_COLOR);
     }
 
     // 3) The static pegs: solid white circles.
@@ -1003,8 +1355,18 @@ void renderFrame() {
       }
     }
 
+    // 4b) Rush live timer (top center); hidden while the result banner shows.
+    if (rushMode && !winActive) {
+      char tbuf[12];
+      formatTime(millis() - rushStartMs + rushPenaltyMs, tbuf);
+      stampText(y0, tbuf, (SCREEN_W - textWidth(tbuf, 2)) / 2, 14, 2, WIN_COLOR);
+    }
+
     // 5) WIN!!! banner while the round is being celebrated.
-    if (winActive) drawWinText(y0);
+    if (winActive) {
+      if (rushMode && rushFinished) drawRushResult(y0);   // rush result banner
+      else                          drawWinText(y0);
+    }
 
     // 6) One continuous SPI DMA transfer per band -> zero flicker.
     tft.pushImage(0, y0, SCREEN_W, BAND_H, fbBand);
@@ -1052,7 +1414,13 @@ void readTilt() {
     shakeAbove = above;
 
     if (shakeBursts >= SHAKE_BURSTS && now - shakeLastMs >= SHAKE_COOLDOWN_MS) {
-      if (otaScreenDown()) {
+      if (winActive && rushMode && rushFinished) {
+        // Shake during the rush result banner: instant retry of the same course.
+        shakeBursts = 0;
+        shakeLastMs = now;
+        startRushRound();
+        Serial.printf("[shake] %.2f g -> rush retry: 'The Wheel' again!\n", shakeAc);
+      } else if (otaScreenDown()) {
         // Screen-down shaking is reserved for OTA: only the LONG shake
         // (OTA_SHAKE_BURSTS bursts) does anything. Shorter screen-down shakes
         // just keep counting -- they never reset the round.
@@ -1065,7 +1433,7 @@ void readTilt() {
       } else {
         shakeBursts = 0;
         shakeLastMs = now;
-        startRound();                                 // maze, sumo or classic round
+        startRound();                                 // maze, sumo, rush or classic round
         if (sumoMode) {
           Serial.printf("[shake] %.2f g -> new sumo round: %u enemies to sink into %u rim holes!\n",
                         shakeAc, (unsigned)(ballCount - 1), (unsigned)sumoHoleCount);
@@ -1084,7 +1452,10 @@ void handleSerial() {
     switch (c) {
       case 'r': case 'R': {
         startRound();
-        if (sumoMode) {
+        if (rushMode) {
+          Serial.printf("[cmd] Rush round 'The Wheel': %u sink holes (+%.1f s each), %u gems. Reach the center goal!\n",
+                        (unsigned)rushHoleCount, RUSH_FALL_PENALTY_MS / 1000.0f, (unsigned)rushGemCount);
+        } else if (sumoMode) {
           Serial.printf("[cmd] Sumo round: %u enemies to sink into %u rim holes. Shove them all out!\n",
                         (unsigned)(ballCount - 1), (unsigned)sumoHoleCount);
         } else {
@@ -1109,6 +1480,12 @@ void handleSerial() {
         startSumoRound();
         Serial.printf("[cmd] Sumo round: %u enemies to sink into %u rim holes. Shove them all out!\n",
                       (unsigned)(ballCount - 1), (unsigned)sumoHoleCount);
+        break;
+      }
+      case 'h': case 'H': {
+        startRushRound();
+        Serial.printf("[cmd] Rush round 'The Wheel': %u sink holes (+%.1f s each), %u gems, goal r=%.1f px. Reach the center!\n",
+                      (unsigned)rushHoleCount, RUSH_FALL_PENALTY_MS / 1000.0f, (unsigned)rushGemCount, holeR);
         break;
       }
       case 'c': case 'C': {
@@ -1137,6 +1514,8 @@ void handleSerial() {
           Serial.println("[cmd] Sumo mode has a fixed roster (1 you + enemies).");
         } else if (mazeMode) {
           Serial.println("[cmd] Maze mode plays with a single ball.");
+        } else if (rushMode) {
+          Serial.println("[cmd] Rush mode plays with a single ball.");
         } else if (ballCount < MAX_BALLS) {
           placeBall(ballCount, 30.0f);
           ballCount++;
@@ -1150,6 +1529,8 @@ void handleSerial() {
           Serial.println("[cmd] Sumo mode has a fixed roster (1 you + enemies).");
         } else if (mazeMode) {
           Serial.println("[cmd] Maze mode plays with a single ball.");
+        } else if (rushMode) {
+          Serial.println("[cmd] Rush mode plays with a single ball.");
         } else if (ballCount > 0) {
           ballCount--;
           Serial.printf("[cmd] Marbles: %u\n", ballCount);
@@ -1444,6 +1825,18 @@ void setup() {
   Serial.printf("[init] OTA trigger: %d bursts with the screen DOWN -> open WiFi '%s' + web upload at the IP shown on screen ('x' over serial cancels).\n",
                 OTA_SHAKE_BURSTS, OTA_SSID);
 
+  // ---- Rush best time (NVS) ----------------------------------------------------
+  rushPrefs.begin("rush", true);                  // read-only
+  rushBestMs = rushPrefs.getUInt("best", 0);      // 0 = no record yet
+  rushPrefs.end();
+  if (rushBestMs > 0) {
+    char bbuf[12];
+    formatTime(rushBestMs, bbuf);
+    Serial.printf("[init] Rush best time so far: %s.\n", bbuf);
+  } else {
+    Serial.println("[init] Rush best time: none yet -- beat 'The Wheel' to set one.");
+  }
+
   // ---- First round: classic marbles (hole + pegs + marbles) ------------------
   memcpy(activePal, PALETTES[paletteIdx], sizeof(activePal));   // start: Desert Gold
   placeHole();
@@ -1452,9 +1845,9 @@ void setup() {
   Serial.printf("[init] Free heap: %u bytes.\n", (unsigned)ESP.getFreeHeap());
   Serial.printf("[init] Round 1: %u marbles, %u pegs, hole r=%.1f px. Tilt the marbles into the hole!\n",
                 ballCount, obsCount, holeR);
-  Serial.printf("[init] Shake the device for a new round: %d%% classic marbles, %d%% single-ball maze, %d%% sumo ring-out.\n",
-                100 - MAZE_CHANCE_PERCENT - SUMO_CHANCE_PERCENT, MAZE_CHANCE_PERCENT, SUMO_CHANCE_PERCENT);
-  Serial.println("[init] Commands: 'r'=new round  'm'=maze  's'=marbles  'u'=sumo  'c'=palette  '+'/'-'=marbles  '0'/'1'/'3'=rotation  'o'=OTA mode.");
+  Serial.printf("[init] Shake the device for a new round: %d%% classic marbles, %d%% single-ball maze, %d%% sumo ring-out, %d%% rush 'The Wheel'.\n",
+                100 - MAZE_CHANCE_PERCENT - SUMO_CHANCE_PERCENT - RUSH_CHANCE_PERCENT, MAZE_CHANCE_PERCENT, SUMO_CHANCE_PERCENT, RUSH_CHANCE_PERCENT);
+  Serial.println("[init] Commands: 'r'=new round  'm'=maze  's'=marbles  'u'=sumo  'h'=rush  'c'=palette  '+'/'-'=marbles  '0'/'1'/'3'=rotation  'o'=OTA mode.");
   Serial.println("---------------------------------------------------------------");
 
   lastFpsMs = millis();
