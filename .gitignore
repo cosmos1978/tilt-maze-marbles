@@ -1,0 +1,25 @@
+# Machine-local toolchain, caches and scratch — never committed.
+
+# ESP32 toolchain + libraries (~10 GB)
+.arduino/
+
+# arduino-cli executable
+.tools/
+
+# Build scratch, serial captures, verify dumps
+.tmp/
+
+# Build caches (regenerate with `arduino-cli compile`)
+build/
+
+# Large, reproducible debug artifacts
+flash/*.elf
+flash/*.map
+
+# Stale pre-OTA sketch at the project root — superseded by
+# falling_sand_esp32/falling_sand_esp32.ino (kept locally for reference)
+/falling_sand_esp32.ino
+
+# OS junk
+Thumbs.db
+desktop.ini
