@@ -212,9 +212,9 @@ spawn trapped between sink holes; the hole/gem tables were retuned so holes
 only punish overshooting a ring gap or going the wrong way, and every gem
 stays reachable. Mode split is Classic 30% / Maze 25% / Sumo 25% / Rush 20%;
 serial `h` starts a Rush round and shaking during the Rush result banner
-retries it. Built with the same documented toolchain; hardware verification
-pending. The previous images (19:30 Rush build, 17:06 sumo-tuning build) are
-documented in [flash/README.txt](flash/README.txt).
+retries it. Built with the same documented toolchain; flashed via OTA and
+playtested OK on 2026-12-09. The previous images (19:30 Rush build, 17:06
+sumo-tuning build) are documented in [flash/README.txt](flash/README.txt).
 
 | File | Size | SHA256 |
 |------|------|--------|

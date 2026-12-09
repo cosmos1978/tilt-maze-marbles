@@ -1,7 +1,8 @@
 TILT MAZE MARBLES — ESP32 (WEMOS LOLIN32 Lite) FLASH FILES
 ==========================================================
 Target: ESP32-D0WDQ6, 4 MB SPI flash, GC9A01 240x240 round display.
-App image built 2026-12-09 20:14 (Rush hole/gem retune), Arduino ESP32 core 4.0.0,
+App image built 2026-12-09 20:14 (Rush hole/gem retune; verified on hardware),
+Arduino ESP32 core 4.0.0,
 FQBN esp32:esp32:esp32 (generic ESP32 profile; the board is a WEMOS LOLIN32
 Lite but every pin/setting is fixed in the sketch + TFT_eSPI User_Setup.h),
 -Os, DIO / 80 MHz / 4 MB flash. Bootloader, partition table and boot_app0 are
@@ -16,8 +17,8 @@ OTA IS VERIFIED WORKING END-TO-END as of 2026-12-09 — see the OTA section.)
 (I2C pins: ADXL345 on SDA=GPIO13, SCL=GPIO22 - verified working, sensor at 0x53.)
 
 
-CURRENT BUILD — 2026-12-09 20:14 (Rush hole/gem retune; NOT yet flashed)
-------------------------------------------------------------------------
+CURRENT BUILD — 2026-12-09 20:14 (Rush hole/gem retune; FLASHED & PLAYTESTED OK)
+--------------------------------------------------------------------------------
   Retune of the Rush course after the first hardware playtest of the 19:30
   build: the ball spawned TRAPPED — the sink hole at (103 px, 45 deg) plus
   the one at (103 px, 315 deg) blocked BOTH directions of the outer
@@ -49,10 +50,10 @@ CURRENT BUILD — 2026-12-09 20:14 (Rush hole/gem retune; NOT yet flashed)
     SHA256: F9A6CFC2061BC0572F52221DB43D943AE79B61C3DD34EB19734D12440332FD58
     USB flashing ONLY — never upload this file over OTA.
 
-  The board currently runs the 19:30 Rush build (section below), which has
-  the spawn-trap bug. Flash this image — USB or OTA (app image only, max
-  1.25 MB). After a successful playtest, log it in the changelog and fold
-  these hashes into the verified section below.
+  Flashed to the board via OTA on 2026-12-09 (~20:25) and playtested OK —
+  the retuned course plays as intended: spawn clear, forward route winnable,
+  holes only punish overshoot/wrong-way, gems reachable. Board runs this
+  build as of 2026-12-09 20:27.
 
 
 SUPERSEDED BUILD — 2026-12-09 19:30 (Rush game mode; flashed, spawn-trap bug)
@@ -371,7 +372,7 @@ REBUILDING FROM SOURCE
 
 CHANGELOG
 ---------
-2026-12-09 20:14  Rush hole/gem retune build (CURRENT BUILD; hardware test pending):
+2026-12-09 20:14  Rush hole/gem retune build (CURRENT firmware; flashed & verified):
     * First hardware playtest of the 19:30 build found the Rush spawn TRAPPED:
       holes at (103,45) + (103,315) blocked both directions of the outer
       corridor (a 17 px hole fully blocks a corridor leaving ~9-11.5 px of
@@ -391,8 +392,8 @@ CHANGELOG
       UNCHANGED - left as-is.
     * flash\ app/merged/FULL images, .elf, .map and ..\tilt_marbles_esp32-latest.bin
       refreshed (hash-checked after copy).
-    * Board runs the 19:30 build (spawn-trap bug) until this image is flashed —
-      USB or OTA (app image only). Playtest, then promote in the sections above.
+    * Flashed via OTA ~20:25; playtest passed — the retuned Rush course works
+      as intended. Promoted in the sections above.
 2026-12-09 19:30  Rush game mode build (superseded 20:14; flashed, spawn-trap bug):
     * Fourth game mode "Rush" ("The Wheel") implemented per ..\MARBLE_RUSH.md
       section 7: three bead rings (radii 88/60/32 px, one 26 px gap each at
@@ -433,7 +434,7 @@ CHANGELOG
       to the 12:53 build) — left as-is.
     * README rewritten: verified-firmware section, partition map, otadata
       slot rules, esptool practical notes, rebuild instructions, changelog.
-2026-12-09 12:53  OTA fix build (CURRENT firmware):
+2026-12-09 12:53  OTA fix build (superseded same day):
     * Update.begin(UPDATE_SIZE_UNKNOWN) instead of Update.begin(0) — fixes
       the HTTP 500 / black OTA screen.
     * No GLCD/GFX font rendering during the upload stream.
